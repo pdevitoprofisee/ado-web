@@ -244,7 +244,7 @@ export function ChangedFileDiff({
     // Typed as always there by lib.dom and absent in fact: the Clipboard API is
     // gated on a secure context, so the plain-http LAN address somebody on another
     // machine reaches this page by has no `navigator.clipboard` at all. The same
-    // check `CopyBranch` makes, and for the same reason — the alternative is a
+    // check `CopyValue` makes, and for the same reason — the alternative is a
     // button that does nothing and says nothing.
     const clipboard: Clipboard | undefined = navigator.clipboard
     if (clipboard === undefined) {

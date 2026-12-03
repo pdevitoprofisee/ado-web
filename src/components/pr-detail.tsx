@@ -296,25 +296,25 @@ function EditableTitle({
 const COPIED_FOR = 2000
 
 /**
- * Puts the source branch on the clipboard, because the only reason to read a
- * branch name off this page is to type it into a terminal.
+ * Puts `value` on the clipboard: the source branch, to type into a terminal, or
+ * the Azure DevOps link, to paste into a chat.
  *
  * Three states on one control, drawn as three icons — a page whose meta line is
  * already five identifiers deep does not need a sixth word in it. An icon says
- * nothing out loud, so the accessible name carries the whole meaning, including
- * the branch: "copy" beside two branch names does not say which one it takes.
+ * nothing out loud, so `name` carries the whole meaning: "copy" beside two
+ * branch names does not say which one it takes.
  */
-function CopyBranch({ sourceBranch }: { sourceBranch: string }) {
+function CopyValue({ value, name }: { value: string; name: string }) {
   const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle')
 
   // One sentence for both audiences: the accessible name for anyone listening,
   // and the tooltip for anyone who has to guess what a 14px glyph does.
   const label =
     state === 'copied'
-      ? `Copied source branch ${sourceBranch}`
+      ? `Copied ${name}`
       : state === 'failed'
-        ? `Failed to copy source branch ${sourceBranch}`
-        : `Copy source branch ${sourceBranch}`
+        ? `Failed to copy ${name}`
+        : `Copy ${name}`
 
   useEffect(() => {
     if (state === 'idle') return
@@ -337,7 +337,7 @@ function CopyBranch({ sourceBranch }: { sourceBranch: string }) {
     }
 
     try {
-      await clipboard.writeText(sourceBranch)
+      await clipboard.writeText(value)
       setState('copied')
     } catch {
       // Permission refused, or a document the browser does not consider focused.
@@ -2499,14 +2499,17 @@ export function PullRequestDetailView({
             onRename={pr.status === 'active' ? rename : undefined}
           />
           {/* Demoted, not removed: there will always be something only ADO can do. */}
-          <a
-            href={pr.url}
-            target="_blank"
-            rel="noreferrer"
-            className="text-muted-foreground hover:text-primary shrink-0 text-2xs underline decoration-[1.5px] underline-offset-[3px]"
-          >
-            Azure DevOps
-          </a>
+          <span className="flex shrink-0 items-baseline gap-1.5">
+            <a
+              href={pr.url}
+              target="_blank"
+              rel="noreferrer"
+              className="text-muted-foreground hover:text-primary text-2xs underline decoration-[1.5px] underline-offset-[3px]"
+            >
+              Azure DevOps
+            </a>
+            <CopyValue value={pr.url} name="Azure DevOps link" />
+          </span>
         </div>
 
         {/* A drawn rule between the title and its provenance, where a `border-t`
@@ -2552,7 +2555,10 @@ export function PullRequestDetailView({
           </span>{' '}
           {/* The source and not the target, because the target is `main` and nobody
               needs help typing that. */}
-          <CopyBranch sourceBranch={branch(pr.sourceBranch)} />
+          <CopyValue
+            value={branch(pr.sourceBranch)}
+            name={`source branch ${branch(pr.sourceBranch)}`}
+          />
           {pr.isDraft ? <Chip tone="amber">draft</Chip> : null}
         </p>
 

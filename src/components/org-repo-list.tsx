@@ -46,7 +46,7 @@ const COPIED_FOR = 2000
  * `Profisee@` prefix and all: that prefix is what makes the string work when it is
  * pasted into `git clone`, and a helpfully tidied one is a support question.
  *
- * Three states on one control, drawn as three icons, exactly as `CopyBranch` does
+ * Three states on one control, drawn as three icons, exactly as `CopyValue` does
  * on the pull request page — a hundred rows of prose is not what this list is for.
  * The accessible name carries the whole meaning including the repository, because
  * "copy" on 114 identical buttons does not say which one.

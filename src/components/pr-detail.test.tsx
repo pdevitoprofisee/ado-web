@@ -586,6 +586,21 @@ describe('PullRequestDetailView copying the source branch', () => {
       await screen.findByRole('button', { name: 'Failed to copy source branch feature/logging-sink' }),
     ).toHaveAttribute('data-state', 'failed')
   })
+
+  it('copies the Azure DevOps link', async () => {
+    const user = userEvent.setup()
+    const writeText = vi.fn(async () => {})
+    stubClipboard({ writeText })
+
+    const pr = detail()
+    render(<PullRequestDetailView pr={pr} />)
+    await user.click(screen.getByRole('button', { name: 'Copy Azure DevOps link' }))
+
+    expect(writeText).toHaveBeenCalledWith(pr.url)
+    expect(
+      await screen.findByRole('button', { name: 'Copied Azure DevOps link' }),
+    ).toHaveAttribute('data-state', 'copied')
+  })
 })
 
 describe('PullRequestDetailView merge state', () => {
