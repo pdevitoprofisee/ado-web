@@ -24,19 +24,28 @@ try {
 if (Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue) {
   Stop-ScheduledTask -TaskName $taskName
 }
+# Wait for the exit too: until node is gone, its lock keeps robocopy from
+# deleting the old addon.
 Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue |
-  ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }
+  ForEach-Object {
+    Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue
+    Wait-Process -Id $_.OwningProcess -Timeout 30 -ErrorAction SilentlyContinue
+  }
 
 robocopy (Join-Path $repo '.output') $app /MIR /NFL /NDL /NJH /NJS /NP | Out-Null
 if ($LASTEXITCODE -ge 8) { throw "Copying the build failed (robocopy exit $LASTEXITCODE)." }
 
 # The build leaves the keyring addon external, so the install needs its own
 # copy of the package and its Windows binary.
+# Mirrored, not Copy-Item: Copy-Item nests a folder inside one that is already
+# there, and Node then cannot find the package.
 $napi = Join-Path $app 'node_modules\@napi-rs'
-New-Item -ItemType Directory -Force $napi | Out-Null
 Get-ChildItem (Join-Path $repo 'node_modules\.pnpm') -Directory -Filter '@napi-rs+keyring*' |
   ForEach-Object { Get-ChildItem (Join-Path $_.FullName 'node_modules\@napi-rs') -Directory } |
-  ForEach-Object { Copy-Item $_.FullName (Join-Path $napi $_.Name) -Recurse -Force }
+  ForEach-Object {
+    robocopy $_.FullName (Join-Path $napi $_.Name) /MIR /NFL /NDL /NJH /NJS /NP | Out-Null
+    if ($LASTEXITCODE -ge 8) { throw "Copying $($_.Name) failed (robocopy exit $LASTEXITCODE)." }
+  }
 
 # A Scheduled Task cannot set environment variables, so the launcher does. The
 # headless console shows nothing, so the launcher also sends output to a log.
