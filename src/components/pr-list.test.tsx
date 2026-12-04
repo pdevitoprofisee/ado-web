@@ -76,6 +76,7 @@ const rich = (data: Partial<Hydration> = {}): HydrationResult => ({
     pipelineThreads: [],
     requeueIds: [],
     approvalReset: false,
+    pushers: [],
     // Not ready by default, so the strongest badge in the column only ever shows
     // up in the tests that ask for it. Unblocked *and* unready is a real
     // combination, not a contrived one — it is what a draft looks like.
