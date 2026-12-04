@@ -1288,7 +1288,11 @@ describe('the file list', () => {
             // ADO calls this a description and sends the tip commit's whole
             // message. Cut to its first line, the same way a commit's is.
             description: 'point the sink at its own account\n\nand explain why',
-            author: { displayName: 'Paul DeVito' },
+            author: {
+              id: 'aaaaaaaa-1111-2222-3333-444444444444',
+              displayName: 'Paul DeVito',
+              _links: { avatar: { href: 'https://avatars/paul' } },
+            },
             createdDate: '2026-07-20T09:00:00Z',
             reason: 'push',
           },
@@ -1301,14 +1305,24 @@ describe('the file list', () => {
       {
         id: 1,
         subject: 'point the sink at its own account',
-        author: 'Paul DeVito',
+        author: {
+          id: 'aaaaaaaa-1111-2222-3333-444444444444',
+          displayName: 'Paul DeVito',
+          avatarHref: 'https://avatars/paul',
+        },
         createdAt: '2026-07-20T09:00:00Z',
         reason: 'push',
       },
       // Everything absent, because a payload is allowed to be thin: iteration 1
       // of a real PR arrived with no `push` key at all, so nothing here is
       // load-bearing except the id.
-      { id: 2, subject: '', author: 'unknown', createdAt: '', reason: 'forcePush' },
+      {
+        id: 2,
+        subject: '',
+        author: { id: '', displayName: 'unknown', avatarHref: null },
+        createdAt: '',
+        reason: 'forcePush',
+      },
     ])
   })
 
