@@ -66,6 +66,7 @@ describe('migrations', () => {
       { version: 10, name: 'pr-cache-failed-builds' },
       { version: 11, name: 'pr-cache-pipeline-threads' },
       { version: 12, name: 'pr-cache-requeue-ids' },
+      { version: 13, name: 'pr-cache-pushers' },
     ])
 
     db.close()
@@ -117,7 +118,7 @@ describe('migrations', () => {
     const second = openDatabase(path)
     migrate(second) // and again, in-process, for good measure
 
-    expect(second.prepare('SELECT count(*) c FROM schema_migrations').get()?.c).toBe(12)
+    expect(second.prepare('SELECT count(*) c FROM schema_migrations').get()?.c).toBe(13)
     expect(readPrCache(7, 'a'.repeat(40), second)).toEqual({ checks: 'green' })
 
     second.close()

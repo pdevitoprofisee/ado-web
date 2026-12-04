@@ -277,7 +277,7 @@ export interface Iteration {
    * the same way a commit's is.
    */
   readonly subject: string
-  readonly author: string
+  readonly author: Person
   readonly createdAt: string
   /**
    * `push` | `forcePush` | `create` | `rebase` | `retarget` | `resolveConflicts`
@@ -1343,7 +1343,7 @@ async function loadFiles(client: AdoClient, ref: PullRequestRef, base: string): 
     .map((iteration) => ({
       id: iteration.id,
       subject: commitSubject(iteration.description),
-      author: iteration.author?.displayName ?? 'unknown',
+      author: person(iteration.author),
       createdAt: iteration.createdDate ?? '',
       reason: iteration.reason ?? 'unknown',
     }))

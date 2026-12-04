@@ -11,7 +11,7 @@ const COLLEAGUE = 'dddddddd-1111-2222-3333-444444444444'
 const iteration = (id: number, createdAt: string): Iteration => ({
   id,
   subject: `push ${id}`,
-  author: 'Paul DeVito',
+  author: { id: ME, displayName: 'Paul DeVito', avatarHref: null },
   createdAt,
   reason: 'push',
 })

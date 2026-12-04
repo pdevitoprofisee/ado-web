@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 
 import { openDatabase } from './db'
@@ -8,6 +9,7 @@ import {
   readBlocked,
   readChecks,
   readPipelineThreads,
+  readPushers,
   readRequeueable,
 } from './hydrate'
 import { listNotifications, watch } from './notifications'
@@ -413,6 +415,54 @@ describe('approvalWasReset', () => {
   })
 })
 
+/**
+ * A push thread in the shape measured on !28792. The comment is by the TFS
+ * service account, and only the `identities` entry names who pushed.
+ */
+const MARTIN_AVATAR = 'https://dev.azure.com/Profisee/_apis/GraphProfile/MemberAvatars/aad.martin'
+const refUpdate = (at: string, pusher = { id: COLLEAGUE, displayName: 'Martin Perry' }) => ({
+  publishedDate: at,
+  comments: [
+    {
+      commentType: 'system',
+      author: { id: 'eeeeeeee-1111-2222-3333-444444444444', displayName: 'Microsoft.VisualStudio.Services.TFS' },
+    },
+  ],
+  properties: {
+    CodeReviewThreadType: { $value: 'RefUpdate' },
+    CodeReviewRefUpdatedByIdentity: { $type: 'System.Int32', $value: 1 },
+  },
+  identities: {
+    '1': { ...pusher, _links: { avatar: { href: MARTIN_AVATAR } } },
+  },
+})
+
+const martin = { id: COLLEAGUE, displayName: 'Martin Perry', avatarHref: MARTIN_AVATAR }
+
+describe('readPushers', () => {
+  it('names the pusher from the thread identities, not the comment author', () => {
+    expect(readPushers([refUpdate('2026-07-21T10:00:00Z')])).toEqual([martin])
+  })
+
+  it('lists one entry per push, in thread order, and reads nothing else', () => {
+    const me = { id: ME, displayName: 'Patrick Mize' }
+
+    expect(
+      readPushers([
+        thread(),
+        refUpdate('2026-07-21T10:00:00Z', me),
+        vote(ME, '10', '2026-07-21T11:00:00Z'),
+        refUpdate('2026-07-22T10:00:00Z'),
+        refUpdate('2026-07-23T10:00:00Z'),
+      ]).map((person) => person.displayName),
+    ).toEqual(['Patrick Mize', 'Martin Perry', 'Martin Perry'])
+  })
+
+  it('skips a push whose pusher is not in the identities', () => {
+    expect(readPushers([system('RefUpdate', '2026-07-21T10:00:00Z')])).toEqual([])
+  })
+})
+
 describe('hydrate', () => {
   const replies = {
     '/threads': {
@@ -420,7 +470,7 @@ describe('hydrate', () => {
         thread(),
         thread({ comments: [{ commentType: 'text', author: { id: SONAR } }] }),
         vote(ME, '10', '2026-07-20T10:00:00Z'),
-        system('RefUpdate', '2026-07-21T10:00:00Z'),
+        refUpdate('2026-07-21T10:00:00Z'),
       ],
     },
     '/statuses': { value: [{ createdBy: { id: SONAR } }] },
@@ -446,6 +496,7 @@ describe('hydrate', () => {
         // this row to run again.
         requeueIds: [],
         approvalReset: true,
+        pushers: [martin],
         // The failing evaluation here carries no configuration, so nothing says
         // it is required — and an optional policy failing does not stop a merge.
         blocked: false,

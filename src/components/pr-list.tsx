@@ -23,6 +23,7 @@ import { HugeiconsIcon } from '@hugeicons/react'
 
 import { Avatar } from '@/components/avatar'
 import { useCommand } from '@/commands/command-provider'
+import { contributors } from '@/lib/contributors'
 import { voteWord } from '@/lib/people'
 import { groupByRepository } from '@/lib/pr-grouping'
 import { cn } from '@/lib/utils'
@@ -669,6 +670,24 @@ function RowAction({
   )
 }
 
+/**
+ * The row's author slot: the creator, then whoever else pushed.
+ *
+ * @param author `null` on the user's own rows, where their name is left out.
+ * @param others The other pushers' names, in the order they first pushed.
+ */
+function byline(
+  author: string | null,
+  others: readonly string[],
+): { readonly text: string; readonly title: string | undefined } | null {
+  const lead = author === null ? '' : `${author} `
+  if (others.length === 0) return author === null ? null : { text: author, title: undefined }
+
+  const more = others.length > 1 ? ` +${others.length - 1}` : ''
+
+  return { text: `${lead}+ ${others[0]}${more}`, title: `${lead}+ ${others.join(' + ')}` }
+}
+
 function Row({
   row,
   result,
@@ -691,7 +710,15 @@ function Row({
   // Every other column is truncated or hidden at narrow widths, so the
   // accessible name has to carry what the eye might not get — including the
   // outcome, which is otherwise a coloured pill and a relative date.
-  const label = `${row.project}/${row.repository}${mine ? '' : ` · ${row.author}`}${row.viaTeam ? ` · via ${row.viaTeam}` : ''}${row.closed ? ` · ${row.closed.outcome}${row.closed.at ? ` ${row.closed.at.slice(0, 10)}` : ''}` : ''}`
+  const others =
+    result?.ok === true
+      ? contributors(result.data.pushers, row.authorId).map((person) => person.displayName)
+      : []
+  const people = [mine ? null : row.author, others.length > 0 ? `with ${others.join(', ')}` : null]
+    .filter((part) => part !== null)
+    .join(' ')
+  const label = `${row.project}/${row.repository}${people === '' ? '' : ` · ${people}`}${row.viaTeam ? ` · via ${row.viaTeam}` : ''}${row.closed ? ` · ${row.closed.outcome}${row.closed.at ? ` ${row.closed.at.slice(0, 10)}` : ''}` : ''}`
+  const by = byline(mine ? null : row.author, others)
   const labelId = useId()
   const card = useRowCard()
   // `rounded-sm` on the link, not just on the row: this is the element the
@@ -789,7 +816,11 @@ function Row({
           <span className="truncate">{row.repository}</span>
           {/* Dropped, not blanked, on a section that is all your own work: your
               name on every row answers a question nobody asked there. */}
-          {mine ? null : <span className="truncate font-sans">{row.author}</span>}
+          {by === null ? null : (
+            <span className="truncate font-sans" title={by.title}>
+              {by.text}
+            </span>
+          )}
           <span className="truncate">→{row.targetBranch}</span>
         </span>
       </span>
@@ -812,9 +843,12 @@ function Row({
       <span className="text-muted-foreground hidden max-w-40 shrink-0 truncate font-mono text-xs @min-[57rem]:block">
         {row.repository}
       </span>
-      {mine ? null : (
-        <span className="text-muted-foreground hidden max-w-32 shrink-0 truncate text-xs @min-[66rem]:block">
-          {row.author}
+      {by === null ? null : (
+        <span
+          className="text-muted-foreground hidden max-w-32 shrink-0 truncate text-xs @min-[66rem]:block"
+          title={by.title}
+        >
+          {by.text}
         </span>
       )}
       {faces}

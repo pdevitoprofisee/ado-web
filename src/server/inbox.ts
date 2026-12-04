@@ -162,6 +162,8 @@ export interface PullRequestRow {
   readonly project: string
   readonly repository: string
   readonly author: string
+  /** The creator's id, so the row can tell the creator's pushes from anyone else's. */
+  readonly authorId: string
   readonly targetBranch: string
   readonly createdAt: string
   readonly isDraft: boolean
@@ -358,6 +360,7 @@ export function toRow(
     project,
     repository,
     author: pr.createdBy?.displayName ?? 'unknown',
+    authorId: pr.createdBy?.id ?? '',
     targetBranch: branch(pr.targetRefName),
     createdAt: pr.creationDate ?? '',
     isDraft: pr.isDraft === true,

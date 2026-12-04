@@ -36,6 +36,7 @@ const read = (over: Partial<Hydration> = {}): HydrationResult => ({
     pipelineThreads: [],
     requeueIds: ['a'],
     approvalReset: false,
+    pushers: [],
     blocked: true,
     readyToMerge: false,
     ...over,

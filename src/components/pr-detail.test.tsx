@@ -267,14 +267,17 @@ async function drawDiff(props: Omit<ComponentProps<typeof PullRequestDetailView>
   return result
 }
 
+const PAUL = { id: 'author-1', displayName: 'Paul DeVito', avatarHref: null }
+const MARTIN = { id: 'martin-1', displayName: 'Martin Perry', avatarHref: null }
+
 /**
  * Two updates, which is the median. Enough for the changes toggle to appear at
  * all — it is hidden on a one-push pull request, where the combined diff and the
  * only update are the same files.
  */
 const ITERATIONS: readonly Iteration[] = [
-  { id: 1, subject: 'point the sink at its own account', author: 'Paul DeVito', createdAt: '2026-07-20T00:00:00Z', reason: 'push' },
-  { id: 2, subject: 'address review', author: 'Paul DeVito', createdAt: '2026-07-21T00:00:00Z', reason: 'push' },
+  { id: 1, subject: 'point the sink at its own account', author: PAUL, createdAt: '2026-07-20T00:00:00Z', reason: 'push' },
+  { id: 2, subject: 'address review', author: PAUL, createdAt: '2026-07-21T00:00:00Z', reason: 'push' },
 ]
 
 function Providers({ children }: { children: ReactNode }) {
@@ -383,6 +386,26 @@ describe('PullRequestDetailView header', () => {
       'href',
       'https://dev.azure.com/Profisee/Products/_git/utilities/pullrequest/24698',
     )
+  })
+
+  it('names the others who pushed after the author, once each', () => {
+    const iterations = [
+      ITERATIONS[0]!,
+      { ...ITERATIONS[1]!, author: MARTIN },
+      { ...ITERATIONS[1]!, id: 3, author: { ...MARTIN, id: MARTIN.id.toUpperCase() } },
+      { ...ITERATIONS[1]!, id: 4 },
+    ]
+    render(<PullRequestDetailView pr={detail({ files: { ...detail().files, iterations } })} />)
+
+    const byline = screen.getByText('Martin Perry').parentElement!
+    expect(byline).toHaveTextContent(/PDPaul DeVito with MPMartin Perry · /)
+    expect(screen.getAllByText('Martin Perry')).toHaveLength(1)
+  })
+
+  it('names nobody else when only the author pushed', () => {
+    render(<PullRequestDetailView pr={detail({ files: { ...detail().files, iterations: ITERATIONS } })} />)
+
+    expect(screen.getByText('Paul DeVito').parentElement).not.toHaveTextContent(/ with /)
   })
 
   it('marks a draft', () => {
@@ -2092,6 +2115,19 @@ describe('PullRequestDetailView changes views', () => {
     expect(asked()).toMatchObject({ iterationId: 1, compareTo: 0 })
   })
 
+  it('names who pushed an update only when it was not the creator', async () => {
+    const pushed = [ITERATIONS[0]!, { ...ITERATIONS[1]!, author: MARTIN }]
+    await drawDiff({ pr: detail({ files: { ...files, iterations: pushed } }) })
+
+    await userEvent.click(screen.getByRole('tab', { name: 'By update' }))
+
+    const options = within(screen.getByLabelText('Update')).getAllByRole('option')
+    expect(options.map((option) => option.textContent)).toEqual([
+      expect.stringMatching(/^Update 2 · .+ · Martin Perry · address review$/),
+      expect.not.stringContaining('Paul DeVito'),
+    ])
+  })
+
   it('says an update failed rather than falling back to the whole pull request', async () => {
     vi.mocked(iterationChangesQuery).mockResolvedValueOnce({
       changes: null,
@@ -2131,7 +2167,7 @@ describe('PullRequestDetailView changes since my last review', () => {
   /** Three pushes, so the range this view asks for cannot be mistaken for `id - 1`. */
   const iterations: readonly Iteration[] = [
     ...ITERATIONS,
-    { id: 3, subject: 'rebase on main', author: 'Paul DeVito', createdAt: '2026-07-22T00:00:00Z', reason: 'push' },
+    { id: 3, subject: 'rebase on main', author: PAUL, createdAt: '2026-07-22T00:00:00Z', reason: 'push' },
   ]
 
   const files = {

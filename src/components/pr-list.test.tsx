@@ -52,6 +52,7 @@ const row = (over: Partial<PullRequestRow> = {}): PullRequestRow => ({
   project: 'SaaS',
   repository: 'PC.IAC.Modules',
   author: 'Naveen Angali',
+  authorId: 'ffffffff-1111-2222-3333-444444444444',
   targetBranch: 'main',
   createdAt: '2026-07-20T00:00:00Z',
   isDraft: false,
@@ -76,6 +77,7 @@ const rich = (data: Partial<Hydration> = {}): HydrationResult => ({
     pipelineThreads: [],
     requeueIds: [],
     approvalReset: false,
+    pushers: [],
     // Not ready by default, so the strongest badge in the column only ever shows
     // up in the tests that ask for it. Unblocked *and* unready is a real
     // combination, not a contrived one — it is what a draft looks like.
@@ -977,6 +979,65 @@ describe('a two-line row', () => {
     expect(screen.getByText('PC.IAC.Modules').parentElement).toContainElement(
       screen.getByText('→main'),
     )
+  })
+})
+
+describe('the people who pushed besides the author', () => {
+  const NAVEEN = 'ffffffff-1111-2222-3333-444444444444'
+  const pusher = (id: string, displayName: string) => ({ id, displayName, avatarHref: null })
+  const martin = pusher('bbbbbbbb-1111-2222-3333-444444444444', 'Martin Perry')
+  const jane = pusher('cccccccc-1111-2222-3333-444444444444', 'Jane Doe')
+
+  const section = (
+    pushers: ReturnType<typeof pusher>[],
+    { mine = false, roomy = false } = {},
+  ) =>
+    render(
+      <PullRequestSection
+        title="Mine"
+        rows={[row()]}
+        empty="none"
+        mine={mine}
+        roomy={roomy}
+        hydration={() => rich({ pushers })}
+      />,
+    )
+
+  const link = () => screen.getByRole('link', { name: /disable sql auditing/ })
+
+  it('follows the author, once each, and leaves the author out of the list', () => {
+    section([pusher(NAVEEN.toUpperCase(), 'Naveen Angali'), martin, martin])
+
+    expect(screen.getByText('Naveen Angali + Martin Perry')).toHaveClass('hidden')
+    expect(link()).toHaveAccessibleDescription(
+      /SaaS\/PC\.IAC\.Modules · Naveen Angali with Martin Perry · via SaaS/,
+    )
+  })
+
+  it('stands alone on your own rows', () => {
+    section([martin], { mine: true, roomy: true })
+
+    expect(screen.getByText('+ Martin Perry')).not.toHaveClass('hidden')
+    expect(link()).toHaveAccessibleDescription(
+      'SaaS/PC.IAC.Modules · with Martin Perry · via SaaS \\ DevOps Team',
+    )
+  })
+
+  it('counts the rest and names everyone in the tooltip', () => {
+    section([martin, jane], { roomy: true })
+
+    expect(screen.getByText('Naveen Angali + Martin Perry +1')).toHaveAttribute(
+      'title',
+      'Naveen Angali + Martin Perry + Jane Doe',
+    )
+    expect(link()).toHaveAccessibleDescription(/Naveen Angali with Martin Perry, Jane Doe/)
+  })
+
+  it('shows only the author when nobody else pushed', () => {
+    section([pusher(NAVEEN, 'Naveen Angali')])
+
+    expect(screen.getByText('Naveen Angali')).not.toHaveAttribute('title')
+    expect(screen.queryByText(/\+/)).not.toBeInTheDocument()
   })
 })
 

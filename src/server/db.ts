@@ -272,6 +272,14 @@ const MIGRATIONS: ReadonlyArray<Migration> = [
     // the table draws. Cleared, per the licence at the top of this list.
     up: 'DELETE FROM pr_cache',
   },
+  {
+    version: 13,
+    name: 'pr-cache-pushers',
+    // `Hydration` now carries `pushers`. A row written before this has no such
+    // list, and the inbox row throws when it reads one. Cleared, per the licence
+    // at the top of this list.
+    up: 'DELETE FROM pr_cache',
+  },
 ]
 
 /**

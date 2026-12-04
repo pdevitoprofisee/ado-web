@@ -4,6 +4,7 @@ import { readPrCache, writePrCache } from './pr-cache'
 
 import type { DatabaseSync } from 'node:sqlite'
 import type { AdoClient } from './ado-client'
+import type { Person } from './pull-request'
 import type {
   BuildPolicySettings,
   MergeStrategyPolicySettings,
@@ -55,6 +56,18 @@ export interface AdoThread {
   readonly publishedDate?: string
   readonly comments?: readonly AdoComment[]
   readonly properties?: Readonly<Record<string, { readonly $value?: unknown } | undefined>>
+  /** The people a system thread names, keyed by the value its properties hold. */
+  readonly identities?: Readonly<
+    Record<
+      string,
+      | {
+          readonly id?: string
+          readonly displayName?: string
+          readonly _links?: { readonly avatar?: { readonly href?: string } }
+        }
+      | undefined
+    >
+  >
 }
 
 interface ThreadList {
@@ -167,6 +180,8 @@ export interface Hydration {
   readonly requeueIds: readonly string[]
   /** I approved, then someone pushed, and my vote is no longer standing. */
   readonly approvalReset: boolean
+  /** Who made each push after the pull request opened, oldest first. See `readPushers`. */
+  readonly pushers: readonly Person[]
   /**
    * At least one required policy is not satisfied — the half of "can this merge"
    * that costs a call, and so the half worth caching. Same rule as
@@ -472,6 +487,32 @@ export function approvalWasReset(
 }
 
 /**
+ * Who made each push, from the `RefUpdate` threads.
+ *
+ * The comment on such a thread is by `Microsoft.VisualStudio.Services.TFS`, not
+ * by the pusher. The pusher is the entry in the thread's `identities` that
+ * `CodeReviewRefUpdatedByIdentity` names.
+ */
+export function readPushers(threads: readonly AdoThread[]): readonly Person[] {
+  const pushers: Person[] = []
+  for (const thread of threads) {
+    if (property(thread, 'CodeReviewThreadType') !== 'RefUpdate') continue
+
+    const ref = property(thread, 'CodeReviewRefUpdatedByIdentity')
+    const identity = ref === undefined ? undefined : thread.identities?.[ref]
+    if (identity?.id === undefined) continue
+
+    pushers.push({
+      id: identity.id,
+      displayName: identity.displayName ?? 'unknown',
+      avatarHref: identity._links?.avatar?.href ?? null,
+    })
+  }
+
+  return pushers
+}
+
+/**
  * The three facts behind the inbox's ready mark, in one place so the cached path
  * and the fetched path cannot disagree. A draft cannot complete at all, a
  * conflicted branch has nothing to complete into, and a required policy that is
@@ -567,6 +608,7 @@ export async function hydrate(
       pipelineThreads: readPipelineThreads(all),
       requeueIds: readRequeueable(evaluations),
       approvalReset: approvalWasReset(all, identity, target.myVote),
+      pushers: readPushers(all),
       blocked,
       readyToMerge: ready({ blocked }, target),
     }

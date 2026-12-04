@@ -14,7 +14,7 @@ import {
   UserRemove01Icon,
 } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { TextArea, TextField } from 'react-aria-components'
 
 import type { IconSvgElement } from '@hugeicons/react'
@@ -65,6 +65,7 @@ import {
   useSquashMerge,
   useSquashStrategy,
 } from '@/lib/merge'
+import { contributors, pushedByOther } from '@/lib/contributors'
 import { voteWord } from '@/lib/people'
 import { useRename } from '@/lib/rename'
 import { useRequeue } from '@/lib/requeue'
@@ -1512,16 +1513,17 @@ function CommitRow({ commit, onOpen }: { commit: Commit; onOpen: () => void }) {
 /**
  * How one update reads in the dropdown, and in the heading above the list.
  *
- * The subject and not the author: on a pull request with a run of pushes they are
- * all by the same person, so the author distinguishes nothing while the tip
- * commit's first line says which push this was. The reason rides along only when
- * it is not a plain push — a force push or a rebase changes what the update's
- * diff even means, and all 44 iterations measured said `push`, so seeing anything
- * else there is worth a second look.
+ * The subject says which push this was. The author rides along only when it is
+ * not the pull request's creator: most pushes are the creator's, so their name
+ * would repeat on every line, while another person's push is worth seeing. The
+ * reason rides along only when it is not a plain push — a force push or a rebase
+ * changes what the update's diff even means, and all 44 iterations measured said
+ * `push`, so seeing anything else there is worth a second look.
  */
-function updateLabel(iteration: Iteration): string {
+function updateLabel(iteration: Iteration, creatorId: string): string {
   const parts = [`Update ${iteration.id}`]
   if (iteration.createdAt !== '') parts.push(age(iteration.createdAt))
+  if (pushedByOther(iteration.author, creatorId)) parts.push(iteration.author.displayName)
   if (iteration.reason !== 'push') parts.push(iteration.reason)
   if (iteration.subject !== '') parts.push(iteration.subject)
 
@@ -1537,10 +1539,12 @@ function updateLabel(iteration: Iteration): string {
  */
 function UpdatePicker({
   iterations,
+  creatorId,
   selected,
   onSelect,
 }: {
   iterations: readonly Iteration[]
+  creatorId: string
   selected: number
   onSelect: (iterationId: number) => void
 }) {
@@ -1561,7 +1565,7 @@ function UpdatePicker({
           arrived, and it should not be at the bottom of thirty-nine. */}
       {[...iterations].reverse().map((iteration) => (
         <option key={iteration.id} value={iteration.id}>
-          {updateLabel(iteration)}
+          {updateLabel(iteration, creatorId)}
         </option>
       ))}
     </select>
@@ -2401,7 +2405,12 @@ export function PullRequestDetailView({
           ? { control: null, what: 'the changed files', empty: 'No files changed.' }
           : {
               control: (
-                <UpdatePicker iterations={iterations} selected={update} onSelect={setChosen} />
+                <UpdatePicker
+                  iterations={iterations}
+                  creatorId={pr.author.id}
+                  selected={update}
+                  onSelect={setChosen}
+                />
               ),
               what: 'this update’s changes',
               empty:
@@ -2542,6 +2551,18 @@ export function PullRequestDetailView({
             <Avatar href={pr.author.avatarHref} name={pr.author.displayName} className="size-4" />
             {pr.author.displayName}
           </span>
+          {contributors(
+            iterations.map((iteration) => iteration.author),
+            pr.author.id,
+          ).map((person, index) => (
+            <Fragment key={person.id}>
+              {index === 0 ? ' with ' : ', '}
+              <span className="inline-flex items-center gap-1 align-middle">
+                <Avatar href={person.avatarHref} name={person.displayName} className="size-4" />
+                {person.displayName}
+              </span>
+            </Fragment>
+          ))}
           {' · '}
           <span className="font-mono tabular-nums">{age(pr.createdAt)}</span>
           {' · '}
