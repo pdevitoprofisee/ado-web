@@ -253,6 +253,7 @@ describe('partition', () => {
       project: 'SaaS',
       repository: 'PC.IAC.Modules',
       author: 'Naveen Angali',
+      authorId: COLLEAGUE,
       targetBranch: 'main',
       isDraft: false,
       commitId: 'commit-3302',

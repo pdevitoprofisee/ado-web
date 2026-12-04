@@ -13,6 +13,7 @@ const row = (over: Partial<PullRequestRow> = {}): PullRequestRow => ({
   project: 'SaaS',
   repository: 'PC.IAC.Modules',
   author: 'Naveen Angali',
+  authorId: 'ffffffff-1111-2222-3333-444444444444',
   targetBranch: 'main',
   createdAt: '2026-07-20T00:00:00Z',
   isDraft: false,
