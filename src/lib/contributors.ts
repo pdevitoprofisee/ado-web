@@ -1,6 +1,6 @@
 import type { Person } from '@/server/pull-request'
 
-/** Whether this push came from someone other than the pull request's creator. An unknown pusher never counts. */
+/** An unknown pusher never counts. */
 export function pushedByOther(pusher: Person, creatorId: string): boolean {
   return pusher.id !== '' && pusher.id.toLowerCase() !== creatorId.toLowerCase()
 }

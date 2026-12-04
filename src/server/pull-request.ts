@@ -277,7 +277,6 @@ export interface Iteration {
    * the same way a commit's is.
    */
   readonly subject: string
-  /** Who pushed this update. */
   readonly author: Person
   readonly createdAt: string
   /**

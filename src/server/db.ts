@@ -275,9 +275,8 @@ const MIGRATIONS: ReadonlyArray<Migration> = [
   {
     version: 13,
     name: 'pr-cache-pushers',
-    // `Hydration` now carries who pushed, so a row can name the people who
-    // worked on a pull request with its creator. A row written before this has no
-    // such list and would hide them until the next push. Cleared, per the licence
+    // `Hydration` now carries `pushers`. A row written before this has no such
+    // list, and the inbox row throws when it reads one. Cleared, per the licence
     // at the top of this list.
     up: 'DELETE FROM pr_cache',
   },

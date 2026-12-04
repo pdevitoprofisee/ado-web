@@ -675,7 +675,6 @@ function RowAction({
  *
  * @param author `null` on the user's own rows, where their name is left out.
  * @param others The other pushers' names, in the order they first pushed.
- * @returns `null` when there is no one to show.
  */
 function byline(
   author: string | null,

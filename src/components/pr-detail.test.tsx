@@ -267,14 +267,14 @@ async function drawDiff(props: Omit<ComponentProps<typeof PullRequestDetailView>
   return result
 }
 
+const PAUL = { id: 'author-1', displayName: 'Paul DeVito', avatarHref: null }
+const MARTIN = { id: 'martin-1', displayName: 'Martin Perry', avatarHref: null }
+
 /**
  * Two updates, which is the median. Enough for the changes toggle to appear at
  * all — it is hidden on a one-push pull request, where the combined diff and the
  * only update are the same files.
  */
-const PAUL = { id: 'author-1', displayName: 'Paul DeVito', avatarHref: null }
-const MARTIN = { id: 'martin-1', displayName: 'Martin Perry', avatarHref: null }
-
 const ITERATIONS: readonly Iteration[] = [
   { id: 1, subject: 'point the sink at its own account', author: PAUL, createdAt: '2026-07-20T00:00:00Z', reason: 'push' },
   { id: 2, subject: 'address review', author: PAUL, createdAt: '2026-07-21T00:00:00Z', reason: 'push' },
