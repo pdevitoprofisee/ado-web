@@ -1,8 +1,11 @@
+import { useQuery } from '@tanstack/react-query'
 import ReactMarkdown from 'react-markdown'
 import remarkBreaks from 'remark-breaks'
 import remarkGfm from 'remark-gfm'
 
+import { attachmentRef } from '@/lib/attachment'
 import { mentionTag, splitMentions } from '@/lib/people'
+import { attachmentQuery } from '@/server/attachment-fn'
 
 import type { Components } from 'react-markdown'
 
@@ -46,6 +49,34 @@ import type { Components } from 'react-markdown'
 const PRE =
   'bg-muted border-border mb-2 overflow-x-auto rounded-md border-[1.5px] p-3 font-mono text-xs [&>code]:bg-transparent [&>code]:p-0 [&>code]:text-inherit'
 
+const IMAGE = 'max-w-full'
+
+/**
+ * An image pasted into ADO, fetched by the server because the browser holds no
+ * ADO credential. Until it arrives, or if it fails, a link to it stands in.
+ */
+function AttachmentImage({ src, alt }: { src: string; alt: string }) {
+  const { data } = useQuery({
+    queryKey: ['attachment', src],
+    queryFn: () => attachmentQuery({ data: { url: src } }),
+    staleTime: Infinity,
+  })
+
+  if (data?.dataUrl != null) return <img src={data.dataUrl} alt={alt} className={IMAGE} />
+
+  return (
+    <a
+      href={src}
+      target="_blank"
+      rel="noreferrer"
+      title={data?.error ?? undefined}
+      className="text-primary underline decoration-[1.5px] underline-offset-[3px]"
+    >
+      {alt === '' ? 'image' : alt}
+    </a>
+  )
+}
+
 const COMPONENTS: Components = {
   p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
   h1: ({ children }) => <h3 className="mt-3 mb-1 font-semibold first:mt-0">{children}</h3>,
@@ -64,6 +95,12 @@ const COMPONENTS: Components = {
     <code className="bg-muted rounded-sm px-1 py-0.5 font-mono text-[0.85em]">{children}</code>
   ),
   pre: ({ children }) => <pre className={PRE}>{children}</pre>,
+  img: ({ src, alt = '' }) =>
+    typeof src === 'string' && attachmentRef(src) !== null ? (
+      <AttachmentImage src={src} alt={alt} />
+    ) : (
+      <img src={src} alt={alt} className={IMAGE} />
+    ),
   // A new tab, because the app is a single page you are half way down a diff on
   // and a work-item link should not take that away. `noreferrer` covers `opener`
   // too, so a linked page cannot reach back through `window.opener`.

@@ -1,7 +1,12 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+
+import { attachmentQuery } from '@/server/attachment-fn'
 
 import { Markdown } from './markdown'
+
+vi.mock('@/server/attachment-fn', () => ({ attachmentQuery: vi.fn() }))
 
 // What a pull request description is allowed to do to this page, and what it is
 // not. The first three tests are the feature; the next two are the reason the
@@ -90,6 +95,30 @@ describe('Markdown', () => {
     const link = screen.getByRole('link', { name: 'work item' })
     expect(link).toHaveAttribute('target', '_blank')
     expect(link).toHaveAttribute('rel', 'noreferrer')
+  })
+
+  it('loads a pull request attachment through the server, which holds the token', async () => {
+    // A browser asking ADO for this gets a 302 to sign-in, so the image only
+    // shows when the server fetches it.
+    const attachment =
+      'https://dev.azure.com/Profisee/ad098ab8-fc30-4fe4-982d-460e6c9eb694/_apis/git/repositories/4fc5f823-a461-470b-a0fe-5df66975d6b8/pullRequests/29526/attachments/chat.png'
+    vi.mocked(attachmentQuery).mockResolvedValue({ dataUrl: 'data:image/png;base64,iVBO', error: null })
+
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <Markdown>{`![Chat](${attachment})\n\n![Badge](https://img.shields.io/badge.svg)`}</Markdown>
+      </QueryClientProvider>,
+    )
+
+    expect(await screen.findByRole('img', { name: 'Chat' })).toHaveAttribute(
+      'src',
+      'data:image/png;base64,iVBO',
+    )
+    expect(attachmentQuery).toHaveBeenCalledWith({ data: { url: attachment } })
+    expect(screen.getByRole('img', { name: 'Badge' })).toHaveAttribute(
+      'src',
+      'https://img.shields.io/badge.svg',
+    )
   })
 
   it('names the people a comment tags, whichever way the parser broke them', () => {
