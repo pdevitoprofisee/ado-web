@@ -412,6 +412,34 @@ export function countUnread(db: DatabaseSync = getDatabase()): number {
   return db.prepare('SELECT count(*) c FROM notification WHERE read_at IS NULL').get()?.c as number
 }
 
+/** What the inbox marks on a row: how much is unread on that pull request, and how recent. */
+export interface PullRequestUpdate {
+  readonly prId: number
+  readonly count: number
+  /** `created_at` of the newest unread notification. */
+  readonly latestAt: number
+}
+
+/**
+ * Every pull request with something unread, counted in SQL rather than from
+ * `listNotifications`: that list stops at 50, and a row past it would lose its mark.
+ */
+export function unreadByPullRequest(
+  db: DatabaseSync = getDatabase(),
+): readonly PullRequestUpdate[] {
+  return db
+    .prepare(
+      `SELECT pr_id, count(*) c, max(created_at) latest FROM notification
+       WHERE read_at IS NULL GROUP BY pr_id`,
+    )
+    .all()
+    .map((row) => ({
+      prId: row.pr_id as number,
+      count: row.c as number,
+      latestAt: row.latest as number,
+    }))
+}
+
 /**
  * Hands back everything that has not been announced yet and marks it announced,
  * so a sound plays once per event however many polls saw it and whichever path
@@ -452,6 +480,24 @@ export function markRead(
 
   for (const notificationKey of keys) {
     changed += statement.run(...(read ? [now, notificationKey] : [notificationKey])).changes as number
+  }
+
+  return changed
+}
+
+/** Opening a pull request, or "mark all seen" on a section, reads all of it at once. */
+export function markPullRequestsRead(
+  prIds: readonly number[],
+  now: number = Date.now(),
+  db: DatabaseSync = getDatabase(),
+): number {
+  const statement = db.prepare(
+    'UPDATE notification SET read_at = ? WHERE pr_id = ? AND read_at IS NULL',
+  )
+  let changed = 0
+
+  for (const prId of prIds) {
+    changed += statement.run(now, prId).changes as number
   }
 
   return changed

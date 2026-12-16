@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderHook, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
-import { useObserve } from './use-notifications'
+import { useMarkOpenedRead, useObserve, usePullRequestUpdates } from './use-notifications'
 
 import type { ReactNode } from 'react'
 import type { Notification, WatchedPullRequest } from '@/server/notifications'
@@ -11,12 +11,15 @@ vi.mock('@/server/notifications-fn', () => ({
   notificationsQuery: vi.fn(),
   markNotificationsRead: vi.fn(),
   markAllNotificationsRead: vi.fn(),
+  markPullRequestNotificationsRead: vi.fn(),
   observeNotifications: vi.fn(),
 }))
 
 vi.mock('@/lib/notify', () => ({ announce: vi.fn() }))
 
-const { observeNotifications } = await import('@/server/notifications-fn')
+const { markPullRequestNotificationsRead, notificationsQuery, observeNotifications } = await import(
+  '@/server/notifications-fn'
+)
 const { announce } = await import('@/lib/notify')
 
 const watched: WatchedPullRequest = {
@@ -47,7 +50,7 @@ function harness() {
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   )
 
-  return { invalidate, wrapper }
+  return { client, invalidate, wrapper }
 }
 
 beforeEach(() => {
@@ -115,5 +118,51 @@ describe('observing a poll', () => {
 
     await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ['notifications'] }))
     expect(announce).not.toHaveBeenCalled()
+  })
+})
+
+describe('opening a pull request', () => {
+  const unseen = (prId: number, latestAt: number) => ({
+    items: [],
+    unread: 1,
+    updates: [{ prId, count: 1, latestAt }],
+  })
+
+  /** The hook, plus what it saw, so a test can wait for the updates to land. */
+  const open = (prId: number) => () => {
+    useMarkOpenedRead(prId)
+    return usePullRequestUpdates()
+  }
+
+  it('reads what was unseen on it, once', async () => {
+    vi.mocked(notificationsQuery)
+      .mockResolvedValueOnce(unseen(3302, 1))
+      .mockResolvedValueOnce({ items: [], unread: 0, updates: [] })
+      .mockResolvedValue(unseen(3302, 2))
+    vi.mocked(markPullRequestNotificationsRead).mockResolvedValue({ changed: 1, unread: 0 })
+    const { client, wrapper } = harness()
+
+    const { result } = renderHook(open(3302), { wrapper })
+
+    await waitFor(() =>
+      expect(markPullRequestNotificationsRead).toHaveBeenCalledWith({ data: { prIds: [3302] } }),
+    )
+    await waitFor(() => expect(result.current.size).toBe(0))
+
+    // Something new lands while the page is still open. Once per pull request,
+    // so it stays unread for the inbox to show.
+    await client.invalidateQueries({ queryKey: ['notifications'] })
+    await waitFor(() => expect(result.current.get(3302)?.latestAt).toBe(2))
+    expect(markPullRequestNotificationsRead).toHaveBeenCalledTimes(1)
+  })
+
+  it('costs nothing on a pull request with nothing new', async () => {
+    vi.mocked(notificationsQuery).mockResolvedValue(unseen(3302, 1))
+    const { wrapper } = harness()
+
+    const { result } = renderHook(open(3303), { wrapper })
+
+    await waitFor(() => expect(result.current.size).toBe(1))
+    expect(markPullRequestNotificationsRead).not.toHaveBeenCalled()
   })
 })

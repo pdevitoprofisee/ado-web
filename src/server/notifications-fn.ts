@@ -5,13 +5,20 @@ import {
   countUnread,
   listNotifications,
   markAllRead,
+  markPullRequestsRead,
   markRead,
+  unreadByPullRequest,
   watch,
 } from './notifications'
 
-import type { Notification, Role, WatchedPullRequest } from './notifications'
+import type {
+  Notification,
+  PullRequestUpdate,
+  Role,
+  WatchedPullRequest,
+} from './notifications'
 
-// The notification panel's four calls. Like `viewed-fn.ts` and for the same
+// The notification panel's calls, and the inbox's read marks. Like `viewed-fn.ts` and for the same
 // reason, none of them touches Azure DevOps: everything here is local SQLite, so
 // there is no client to be connected to and no rate limit to report. That is the
 // point — the inbox poll already paid for the data these events are diffed from,
@@ -56,6 +63,10 @@ export interface MarkReadRequest {
   readonly read: boolean
 }
 
+export interface MarkPullRequestsReadRequest {
+  readonly prIds: readonly number[]
+}
+
 export interface ObserveResult {
   /**
    * Everything detected since the last call, whichever path detected it, each
@@ -68,6 +79,8 @@ export interface ObserveResult {
 export interface NotificationsResult {
   readonly items: readonly Notification[]
   readonly unread: number
+  /** Every pull request with anything unread, which `items` cannot say: it is capped. */
+  readonly updates: readonly PullRequestUpdate[]
 }
 
 export interface MarkReadResult {
@@ -155,6 +168,28 @@ export function markReadRequest(input: unknown): MarkReadRequest {
   }
 }
 
+export function markPullRequestsReadRequest(input: unknown): MarkPullRequestsReadRequest {
+  const raw = (input ?? {}) as Record<string, unknown>
+
+  if (!Array.isArray(raw.prIds) || raw.prIds.length === 0) {
+    throw new Error('prIds must be a non-empty array.')
+  }
+  // As many as the inbox can watch, since a section's "mark all seen" sends its rows.
+  if (raw.prIds.length > MAX_WATCHED) {
+    throw new Error(`prIds must hold at most ${MAX_WATCHED} entries.`)
+  }
+
+  return {
+    prIds: raw.prIds.map((value: unknown) => {
+      if (!Number.isSafeInteger(value) || (value as number) <= 0) {
+        throw new Error('prIds must hold pull request numbers.')
+      }
+
+      return value as number
+    }),
+  }
+}
+
 export const observeNotifications = createServerFn({ method: 'POST' })
   .validator(observeRequest)
   .handler(async ({ data }): Promise<ObserveResult> => {
@@ -167,6 +202,7 @@ export const notificationsQuery = createServerFn({ method: 'GET' }).handler(
   async (): Promise<NotificationsResult> => ({
     items: listNotifications(),
     unread: countUnread(),
+    updates: unreadByPullRequest(),
   }),
 )
 
@@ -174,6 +210,13 @@ export const markNotificationsRead = createServerFn({ method: 'POST' })
   .validator(markReadRequest)
   .handler(async ({ data }): Promise<MarkReadResult> => ({
     changed: markRead(data.keys, data.read),
+    unread: countUnread(),
+  }))
+
+export const markPullRequestNotificationsRead = createServerFn({ method: 'POST' })
+  .validator(markPullRequestsReadRequest)
+  .handler(async ({ data }): Promise<MarkReadResult> => ({
+    changed: markPullRequestsRead(data.prIds),
     unread: countUnread(),
   }))
 

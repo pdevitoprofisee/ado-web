@@ -13,6 +13,7 @@ import { pullRequestKey } from '@/lib/requeue'
 import { sonarKey } from '@/lib/sonar-resolve'
 import { useCommand } from '@/commands/command-provider'
 import { PullRequestDetailView } from '@/components/pr-detail'
+import { useMarkOpenedRead } from '@/components/notifications/use-notifications'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Kbd } from '@/components/ui/kbd'
 import { cn } from '@/lib/utils'
@@ -99,6 +100,9 @@ function PullRequestPage() {
   useCommand('nav.back', () => void navigate({ to: '/' }))
 
   const result = query.data
+
+  // Once the pull request is on screen, its row in the inbox has nothing unseen.
+  useMarkOpenedRead(result?.pullRequest ? id : null)
 
   return (
     <main

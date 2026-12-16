@@ -78,6 +78,7 @@ const answer = (items: readonly Notification[]) => {
   vi.mocked(notificationsQuery).mockResolvedValue({
     items,
     unread: items.filter((entry) => !entry.read).length,
+    updates: [],
   })
 }
 

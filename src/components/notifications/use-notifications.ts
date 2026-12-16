@@ -1,17 +1,18 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { announce } from '@/lib/notify'
 import {
   markAllNotificationsRead,
   markNotificationsRead,
+  markPullRequestNotificationsRead,
   notificationsQuery,
   observeNotifications,
 } from '@/server/notifications-fn'
 
 import type { UseQueryResult } from '@tanstack/react-query'
 import type { NotificationsResult } from '@/server/notifications-fn'
-import type { WatchedPullRequest } from '@/server/notifications'
+import type { PullRequestUpdate, WatchedPullRequest } from '@/server/notifications'
 
 // The client half of T-039: one query for the panel, one effect that lets the
 // server take a diff, and two writes for read state.
@@ -27,6 +28,18 @@ export const notificationsKey = ['notifications'] as const
 
 export function useNotifications(): UseQueryResult<NotificationsResult> {
   return useQuery({ queryKey: notificationsKey, queryFn: () => notificationsQuery() })
+}
+
+const NO_UPDATES: ReadonlyMap<number, PullRequestUpdate> = new Map()
+
+/** The panel's query again, keyed by pull request for the inbox rows. Empty until it loads. */
+export function usePullRequestUpdates(): ReadonlyMap<number, PullRequestUpdate> {
+  const updates = useNotifications().data?.updates
+
+  return useMemo(
+    () => (updates === undefined ? NO_UPDATES : new Map(updates.map((one) => [one.prId, one]))),
+    [updates],
+  )
 }
 
 /**
@@ -97,6 +110,37 @@ export function useMarkRead() {
       markNotificationsRead({ data: { keys: [...input.keys], read: input.read } }),
     onSettled: () => client.invalidateQueries({ queryKey: notificationsKey }),
   })
+}
+
+export function useMarkPullRequestsRead() {
+  const client = useQueryClient()
+
+  return useMutation({
+    mutationFn: (prIds: readonly number[]) =>
+      markPullRequestNotificationsRead({ data: { prIds: [...prIds] } }),
+    onSettled: () => client.invalidateQueries({ queryKey: notificationsKey }),
+  })
+}
+
+/**
+ * Reads everything on a pull request once its page shows it.
+ *
+ * Once per pull request, so a page left open in a background tab does not read
+ * what arrives while nobody is looking. And it waits for the updates to load
+ * rather than firing at mount, so a page opened from a pasted link still clears
+ * its row, and a pull request with nothing new costs no call.
+ */
+export function useMarkOpenedRead(prId: number | null): void {
+  const updates = usePullRequestUpdates()
+  const unseen = prId !== null && updates.has(prId)
+  const { mutate } = useMarkPullRequestsRead()
+  const marked = useRef<number | null>(null)
+
+  useEffect(() => {
+    if (prId === null || !unseen || marked.current === prId) return
+    marked.current = prId
+    mutate([prId])
+  }, [mutate, prId, unseen])
 }
 
 export function useMarkAllRead() {

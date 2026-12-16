@@ -38,6 +38,7 @@ import type { ResolveCallout } from '@/lib/pipeline-callout'
 import type { RequeueRow } from '@/lib/requeue'
 import type { HydrationResult } from '@/server/hydrate'
 import type { PullRequestRow, RowReviewer } from '@/server/inbox'
+import type { PullRequestUpdate } from '@/server/notifications'
 
 // A list of pull requests as every page draws it — the inbox's two sections and
 // the history page's one — plus the keyboard selection that runs across whatever
@@ -63,6 +64,28 @@ export function age(iso: string, now: number = Date.now()): string {
   }
 
   return 'just now'
+}
+
+const SHORT_UNITS: ReadonlyArray<[string, number]> = [
+  ['y', 365 * 24 * 3600e3],
+  ['mo', 30 * 24 * 3600e3],
+  ['w', 7 * 24 * 3600e3],
+  ['d', 24 * 3600e3],
+  ['h', 3600e3],
+  ['m', 60e3],
+]
+
+/**
+ * `age()` with no words, for an age that shares the column with a "new" label:
+ * "NEW 11mo" fits the column's 4rem and "NEW last month" does not.
+ */
+export function shortAge(at: number, now: number = Date.now()): string {
+  const elapsed = now - at
+  for (const [unit, ms] of SHORT_UNITS) {
+    if (elapsed >= ms) return `${Math.floor(elapsed / ms)}${unit}`
+  }
+
+  return 'now'
 }
 
 /**
@@ -691,6 +714,34 @@ function byline(
   return { text: `${lead}+ ${others[0]}${more}`, title: `${lead}+ ${others.join(' + ')}` }
 }
 
+/**
+ * What the age column says, and what the row tells a screen reader, given what
+ * is unread on the pull request.
+ *
+ * With something unread the column measures that instead of the pull request:
+ * "opened 7d ago" is no help deciding whether to look again, and "new 5m" is.
+ * The pull request's own age moves to the `title`.
+ */
+function recency(
+  row: PullRequestRow,
+  update: PullRequestUpdate | undefined,
+  now: number = Date.now(),
+): { readonly age: string; readonly title: string | undefined; readonly unseen: string | null } {
+  if (update === undefined) {
+    return {
+      age: age(row.closed ? row.closed.at : row.createdAt, now),
+      title: row.closed?.at || undefined,
+      unseen: null,
+    }
+  }
+
+  return {
+    age: shortAge(update.latestAt, now),
+    title: `Opened ${age(row.createdAt, now)}`,
+    unseen: `${update.count} unseen ${update.count === 1 ? 'update' : 'updates'}`,
+  }
+}
+
 function Row({
   row,
   result,
@@ -702,6 +753,7 @@ function Row({
   onRequeue,
   onMerge,
   onToggleHidden,
+  update,
 }: {
   row: PullRequestRow
   result: HydrationResult | undefined
@@ -713,6 +765,7 @@ function Row({
   onRequeue?: RequeueRow
   onMerge?: (row: AddressableRow) => void
   onToggleHidden?: (row: PullRequestRow) => void
+  update?: PullRequestUpdate
 }) {
   // Every other column is truncated or hidden at narrow widths, so the
   // accessible name has to carry what the eye might not get — including the
@@ -724,7 +777,8 @@ function Row({
   const people = [mine ? null : row.author, others.length > 0 ? `with ${others.join(', ')}` : null]
     .filter((part) => part !== null)
     .join(' ')
-  const label = `${row.project}/${row.repository}${people === '' ? '' : ` · ${people}`}${row.viaTeam ? ` · via ${row.viaTeam}` : ''}${row.closed ? ` · ${row.closed.outcome}${row.closed.at ? ` ${row.closed.at.slice(0, 10)}` : ''}` : ''}${isHidden ? ' · hidden' : ''}`
+  const recent = recency(row, update)
+  const label = `${row.project}/${row.repository}${people === '' ? '' : ` · ${people}`}${row.viaTeam ? ` · via ${row.viaTeam}` : ''}${row.closed ? ` · ${row.closed.outcome}${row.closed.at ? ` ${row.closed.at.slice(0, 10)}` : ''}` : ''}${recent.unseen === null ? '' : ` · ${recent.unseen}`}${isHidden ? ' · hidden' : ''}`
   const by = byline(mine ? null : row.author, others)
   const labelId = useId()
   const card = useRowCard()
@@ -767,9 +821,20 @@ function Row({
   // when the row is one line, a caption under it when the row is two.
   const identifier = (
     <span className="text-muted-foreground w-14 shrink-0 text-right font-mono text-xs tabular-nums">
+      {/* Inline in the id's own right-aligned box, which a five-digit id leaves
+          20px of, so no row grows and nothing beside it moves. teal-600 because a
+          mark owes 3:1: 4.01 on paper, 3.62 on a selected row's teal-100, 5.94 or
+          better in dark. Hidden because the row's description says how many. */}
+      {recent.unseen === null ? null : (
+        <span
+          aria-hidden
+          className="bg-teal-600 rounded-blob mr-1 inline-block size-1.5 align-middle"
+        />
+      )}
       {row.id}
     </span>
   )
+  const titleClass = cn('min-w-0 flex-1 truncate', recent.unseen !== null && 'font-semibold')
   const heading = (
     <>
       {/* Amber is the waiting pen, and a draft is a pull request waiting on its
@@ -796,12 +861,21 @@ function Row({
   // how long it has been waiting; on a closed one it is how long ago it stopped,
   // and its creation date is trivia. The exact date goes in the `title`, because
   // a history page is the one place someone asks for it.
+  //
+  // The widest new age, "NEW 11mo", is 55px of the column's 64. Ink and not
+  // teal: it is a word, and teal-600 is 4.01:1 on paper where a word owes 4.5.
   const when = (
     <span
-      className="text-muted-foreground w-16 shrink-0 text-right font-mono text-xs tabular-nums"
-      title={row.closed?.at || undefined}
+      className={cn(
+        'w-16 shrink-0 text-right font-mono text-xs tabular-nums',
+        recent.unseen === null ? 'text-muted-foreground' : 'text-foreground',
+      )}
+      title={recent.title}
     >
-      {age(row.closed ? row.closed.at : row.createdAt)}
+      {recent.unseen === null ? null : (
+        <span className="annotation text-foreground mr-1">new</span>
+      )}
+      {recent.age}
     </span>
   )
   const body = roomy ? (
@@ -822,7 +896,7 @@ function Row({
             reserves. `Faces` is `self-center` for that centring — on a baseline
             it would hang below the line. */}
         <span className="flex min-w-0 items-baseline gap-x-3">
-          <span className="min-w-0 flex-1 truncate">{heading}</span>
+          <span className={titleClass}>{heading}</span>
           {faces}
         </span>
         {/* Repository and branch are identifiers, so the line is set in mono; the
@@ -849,7 +923,7 @@ function Row({
   ) : (
     <>
       {identifier}
-      <span className="min-w-0 flex-1 truncate">{heading}</span>
+      <span className={titleClass}>{heading}</span>
       {/* One line has to spend its width on the title first, so each of these
           three waits for a row wide enough to afford it. That ranking is the
           reason the roomy arrangement exists.
@@ -1123,6 +1197,8 @@ export function PullRequestSection({
   hiddenIds,
   onToggleHidden,
   note,
+  updates,
+  onMarkSeen,
 }: {
   title: string
   rows: readonly PullRequestRow[]
@@ -1176,8 +1252,17 @@ export function PullRequestSection({
   onToggleHidden?: (row: PullRequestRow) => void
   /** Drawn beside the heading, after the count. */
   note?: ReactNode
+  /**
+   * What is unread, by pull request. Given, a row with anything unread says so and
+   * the heading offers to mark the section seen; omitted, on the history page, no
+   * row tracks it.
+   */
+  updates?: ReadonlyMap<number, PullRequestUpdate>
+  onMarkSeen?: (prIds: readonly number[]) => void
 }) {
   const of = total !== undefined && total !== rows.length ? total : null
+  // The rows on screen, so a search that hides a row also keeps it out of the mark.
+  const updated = rows.filter((row) => updates?.has(row.id)).map((row) => row.id)
   const list = (subset: readonly PullRequestRow[]) => (
     // The list is a sheet raised off the desk. `p-1` is the gutter that keeps a
     // washed row's organic corners — and its focus ring — off the box's own
@@ -1200,6 +1285,7 @@ export function PullRequestSection({
           onRequeue={onRequeue}
           onMerge={onMerge}
           onToggleHidden={onToggleHidden}
+          update={updates?.get(row.id)}
         />
       ))}
     </ul>
@@ -1222,6 +1308,25 @@ export function PullRequestSection({
           </span>
         </h2>
         {note}
+        {/* Beside the heading and not inside it, so the button is not swallowed
+            by the heading's `aria-label`. */}
+        {onMarkSeen === undefined || updated.length === 0 ? null : (
+          <p className="annotation flex items-baseline gap-2">
+            <span aria-hidden>·</span>
+            <span className="tabular-nums">
+              {updated.length} {updated.length === 1 ? 'update' : 'updates'}
+            </span>
+            <span aria-hidden>·</span>
+            <button
+              type="button"
+              aria-label={`Mark ${updated.length} ${updated.length === 1 ? 'pull request' : 'pull requests'} in ${title} as seen`}
+              onClick={() => onMarkSeen(updated)}
+              className="text-ink hover:text-teal-600 uppercase underline underline-offset-4"
+            >
+              mark all seen
+            </button>
+          </p>
+        )}
       </div>
       {/* A drawn rule instead of the list's top border. It is 6px tall, which is
           where the margins went: a 1px line needed none. */}

@@ -11,11 +11,12 @@ import {
 
 import { CommandProvider } from '@/commands/command-provider'
 
-import { PullRequestSection, age, useInboxSelection } from './pr-list'
+import { PullRequestSection, age, shortAge, useInboxSelection } from './pr-list'
 
 import type { ReactNode } from 'react'
 import type { Hydration, HydrationResult } from '@/server/hydrate'
 import type { PullRequestRow } from '@/server/inbox'
+import type { PullRequestUpdate } from '@/server/notifications'
 
 const DETAIL = '/pr/$projectId/$repositoryId/$prId'
 
@@ -100,6 +101,23 @@ describe('age', () => {
 
   it('renders nothing rather than "NaN" for a date ADO did not send', () => {
     expect(age('', NOW)).toBe('')
+  })
+})
+
+describe('shortAge', () => {
+  it('rounds down to the largest unit that fits, with no words', () => {
+    const before = (ms: number) => shortAge(NOW - ms, NOW)
+    const minute = 60e3
+    const day = 24 * 60 * minute
+    expect(before(59e3)).toBe('now')
+    expect(before(minute)).toBe('1m')
+    expect(before(60 * minute - 1)).toBe('59m')
+    expect(before(60 * minute)).toBe('1h')
+    expect(before(7 * day - 1)).toBe('6d')
+    expect(before(7 * day)).toBe('1w')
+    expect(before(30 * day)).toBe('1mo')
+    expect(before(335 * day)).toBe('11mo')
+    expect(before(365 * day)).toBe('1y')
   })
 })
 
@@ -1142,6 +1160,80 @@ describe('a closed pull request', () => {
     // Blank rather than "NaN ago", and no dangling date in the description.
     expect(link.lastElementChild).toBeEmptyDOMElement()
     expect(link).toHaveAccessibleDescription(/· completed$/)
+  })
+})
+
+describe('unseen updates', () => {
+  const update = (prId: number, count: number, minutesAgo: number): PullRequestUpdate => ({
+    prId,
+    count,
+    latestAt: NOW - minutesAgo * 60e3,
+  })
+  const updates = (...list: PullRequestUpdate[]) => new Map(list.map((one) => [one.prId, one]))
+  const linkOf = (title: string) => screen.getByRole('link', { name: new RegExp(title) })
+
+  it('says a row has news, and dates the news instead of the pull request', () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(NOW)
+    render(
+      <PullRequestSection
+        title="Mine"
+        rows={[row(), row({ id: 3303, title: 'rotate the keys' }), row({ id: 3304, title: 'quiet' })]}
+        empty="none"
+        updates={updates(update(3302, 2, 5), update(3303, 1, 30))}
+        onMarkSeen={vi.fn()}
+      />,
+    )
+
+    const fresh = linkOf('disable sql auditing')
+    const when = fresh.lastElementChild as HTMLElement
+    expect(within(when).getByText('new')).toBeVisible()
+    expect(when).toHaveTextContent(/^new\s*5m$/)
+    // The pull request's own age is still a hover away.
+    expect(when).toHaveAttribute('title', 'Opened 7d ago')
+    expect(fresh).toHaveAccessibleDescription(/· 2 unseen updates$/)
+    expect(linkOf('rotate the keys')).toHaveAccessibleDescription(/· 1 unseen update$/)
+
+    const quiet = linkOf('quiet')
+    expect(within(quiet.lastElementChild as HTMLElement).queryByText('new')).toBeNull()
+    expect(quiet.lastElementChild).toHaveTextContent('7d ago')
+    expect(quiet).not.toHaveAccessibleDescription(/unseen/)
+    now.mockRestore()
+  })
+
+  it("marks exactly the section's updated rows seen from its heading", async () => {
+    const user = userEvent.setup()
+    const onMarkSeen = vi.fn()
+    render(
+      <PullRequestSection
+        title="Mine"
+        rows={[row(), row({ id: 3303 }), row({ id: 3304 })]}
+        empty="none"
+        // 9999 is a row of the other section, which this one must not mark.
+        updates={updates(update(3302, 1, 5), update(3304, 3, 5), update(9999, 1, 5))}
+        onMarkSeen={onMarkSeen}
+      />,
+    )
+
+    expect(screen.getByText('2 updates')).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Mark 2 pull requests in Mine as seen' }))
+
+    expect(onMarkSeen).toHaveBeenCalledExactlyOnceWith([3302, 3304])
+  })
+
+  it('shows neither the mark nor the button on a section with nothing unread', () => {
+    render(
+      <PullRequestSection
+        title="Assigned to me"
+        rows={[row()]}
+        empty="none"
+        updates={updates(update(9999, 1, 5))}
+        onMarkSeen={vi.fn()}
+      />,
+    )
+
+    expect(screen.queryByRole('button', { name: /as seen/ })).toBeNull()
+    expect(screen.queryByText(/updates?$/)).toBeNull()
+    expect(screen.queryByText('new')).toBeNull()
   })
 })
 

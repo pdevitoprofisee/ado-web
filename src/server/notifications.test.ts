@@ -10,12 +10,14 @@ import {
   countUnread,
   listNotifications,
   markAllRead,
+  markPullRequestsRead,
   markRead,
   noteActivity,
+  unreadByPullRequest,
   watch,
 } from './notifications'
 
-import { markReadRequest, observeRequest } from './notifications-fn'
+import { markPullRequestsReadRequest, markReadRequest, observeRequest } from './notifications-fn'
 
 import type { DatabaseSync } from 'node:sqlite'
 import type { AdoThread } from './hydrate'
@@ -328,6 +330,55 @@ describe('read state', () => {
   })
 })
 
+describe('read state by pull request', () => {
+  /** One push notification on `prId` per time given, at that time. */
+  const pushes = (prId: number, ...times: number[]): void => {
+    watch([pr({ prId, role: 'reviewer' })], 1000, db)
+    times.forEach((now, at) =>
+      watch([pr({ prId, role: 'reviewer', commitId: 'bcdef'[at].repeat(40) })], now, db),
+    )
+  }
+  const byId = (): ReturnType<typeof unreadByPullRequest> =>
+    [...unreadByPullRequest(db)].sort((a, b) => a.prId - b.prId)
+
+  it('counts what is unread on each pull request, and when the newest of it came', () => {
+    pushes(7, 2000, 3000, 4000)
+    pushes(8, 2500)
+    pushes(9, 2600)
+
+    // Reading the newest on 7 takes it out of both the count and the time.
+    const [newest] = listNotifications(50, db)
+    expect(newest.createdAt).toBe(4000)
+    markRead([newest.key], true, 5000, db)
+    markRead(
+      listNotifications(50, db)
+        .filter((item) => item.prId === 9)
+        .map((item) => item.key),
+      true,
+      5000,
+      db,
+    )
+
+    expect(byId()).toEqual([
+      { prId: 7, count: 2, latestAt: 3000 },
+      { prId: 8, count: 1, latestAt: 2500 },
+    ])
+  })
+
+  it('reads every notification on the pull requests named, and no others', () => {
+    pushes(7, 2000, 3000)
+    pushes(8, 2500)
+    pushes(9, 2600)
+
+    expect(markPullRequestsRead([7, 9], 5000, db)).toBe(3)
+    expect(byId()).toEqual([{ prId: 8, count: 1, latestAt: 2500 }])
+
+    // Idempotent, so opening the same pull request twice changes nothing.
+    expect(markPullRequestsRead([7, 9], 6000, db)).toBe(0)
+    expect(countUnread(db)).toBe(1)
+  })
+})
+
 describe('announcing', () => {
   it('hands back each event once, whatever else is read or unread', () => {
     watch([pr({ role: 'reviewer' })], 1000, db)
@@ -404,6 +455,16 @@ describe('the request validators', () => {
     // screen would reveal.
     expect(() => markReadRequest({ keys: ['DROP TABLE notification'], read: true })).toThrow(
       'keys must hold notification keys.',
+    )
+  })
+
+  it('takes pull request numbers to mark read, and nothing else', () => {
+    expect(markPullRequestsReadRequest({ prIds: [7, 3302] })).toEqual({ prIds: [7, 3302] })
+    expect(() => markPullRequestsReadRequest({ prIds: [] })).toThrow(
+      'prIds must be a non-empty array.',
+    )
+    expect(() => markPullRequestsReadRequest({ prIds: [7, '8'] })).toThrow(
+      'prIds must hold pull request numbers.',
     )
   })
 })

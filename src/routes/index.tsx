@@ -22,7 +22,11 @@ import { useCommand } from '@/commands/command-provider'
 import { MergeDialog } from '@/components/merge-dialog'
 import { PullRequestSection, useInboxSelection } from '@/components/pr-list'
 import { useHydration } from '@/components/use-hydration'
-import { useObserve } from '@/components/notifications/use-notifications'
+import {
+  useMarkPullRequestsRead,
+  useObserve,
+  usePullRequestUpdates,
+} from '@/components/notifications/use-notifications'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -366,6 +370,8 @@ function Home() {
   // Handed over once per poll. The inbox is the only clock in the app and this
   // rides it — nothing here starts an interval of its own.
   useObserve(watched, query.dataUpdatedAt)
+  const updates = usePullRequestUpdates()
+  const markSeen = useMarkPullRequestsRead()
 
   return (
     <main className="mx-auto flex max-w-4xl flex-col items-start gap-5 p-8">
@@ -521,6 +527,8 @@ function Home() {
               onResolveCallout={onResolveCallout}
               onRequeue={onRequeue}
               onMerge={setMerging}
+              updates={updates}
+              onMarkSeen={markSeen.mutate}
             />
             <PullRequestSection
               title="Assigned to me"
@@ -564,6 +572,8 @@ function Home() {
                   </span>
                 ) : null
               }
+              updates={updates}
+              onMarkSeen={markSeen.mutate}
             />
           </div>
 
