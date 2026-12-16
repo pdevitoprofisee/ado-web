@@ -18,11 +18,14 @@ import {
   ReloadIcon,
   Tick02Icon,
   UserCheck01Icon,
+  ViewIcon,
+  ViewOffSlashIcon,
 } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 
 import { Avatar } from '@/components/avatar'
 import { useCommand } from '@/commands/command-provider'
+import { isTextEntry } from '@/commands/text-entry'
 import { contributors } from '@/lib/contributors'
 import { voteWord } from '@/lib/people'
 import { groupByRepository } from '@/lib/pr-grouping'
@@ -694,18 +697,22 @@ function Row({
   isSelected = false,
   mine = false,
   roomy = false,
+  isHidden = false,
   onResolveCallout,
   onRequeue,
   onMerge,
+  onToggleHidden,
 }: {
   row: PullRequestRow
   result: HydrationResult | undefined
   isSelected?: boolean
   mine?: boolean
   roomy?: boolean
+  isHidden?: boolean
   onResolveCallout?: ResolveCallout
   onRequeue?: RequeueRow
   onMerge?: (row: AddressableRow) => void
+  onToggleHidden?: (row: PullRequestRow) => void
 }) {
   // Every other column is truncated or hidden at narrow widths, so the
   // accessible name has to carry what the eye might not get — including the
@@ -717,14 +724,17 @@ function Row({
   const people = [mine ? null : row.author, others.length > 0 ? `with ${others.join(', ')}` : null]
     .filter((part) => part !== null)
     .join(' ')
-  const label = `${row.project}/${row.repository}${people === '' ? '' : ` · ${people}`}${row.viaTeam ? ` · via ${row.viaTeam}` : ''}${row.closed ? ` · ${row.closed.outcome}${row.closed.at ? ` ${row.closed.at.slice(0, 10)}` : ''}` : ''}`
+  const label = `${row.project}/${row.repository}${people === '' ? '' : ` · ${people}`}${row.viaTeam ? ` · via ${row.viaTeam}` : ''}${row.closed ? ` · ${row.closed.outcome}${row.closed.at ? ` ${row.closed.at.slice(0, 10)}` : ''}` : ''}${isHidden ? ' · hidden' : ''}`
   const by = byline(mine ? null : row.author, others)
   const labelId = useId()
   const card = useRowCard()
   // `rounded-sm` on the link, not just on the row: this is the element the
   // keyboard focuses all day, and Prof's focus ring is a box-shadow that follows
   // whatever radius it finds. On a square link it would be a square ring.
-  const columns = 'flex min-w-0 flex-1 items-baseline gap-x-3 rounded-sm px-2 py-1.5 text-sm'
+  const columns = cn(
+    'flex min-w-0 flex-1 items-baseline gap-x-3 rounded-sm px-2 py-1.5 text-sm',
+    isHidden && 'opacity-60',
+  )
   // Empty on a plain row, on a closed one, and on a row whose hydration failed —
   // all three read the same way here, which is the point of asking the hydration
   // rather than the row.
@@ -740,7 +750,16 @@ function Row({
   // Three slots at 30px, because all three acts can be true at once: an optional
   // build can be broken, and requeueable, while the pull request is still ready
   // to merge on the policies that block.
-  const writes = onResolveCallout !== undefined || onRequeue !== undefined || onMerge !== undefined
+  //
+  // Hiding gets a fourth slot of its own rather than joining the right-packed
+  // three, so the merge and requeue glyphs sit in the same column in both
+  // sections whether or not the section can hide.
+  const writes =
+    onResolveCallout !== undefined ||
+    onRequeue !== undefined ||
+    onMerge !== undefined ||
+    onToggleHidden !== undefined
+  const hideLabel = isHidden ? 'Show again' : 'Hide until something changes'
 
   // Both arrangements draw the same facts and differ only in where they put
   // three of them, so everything that does not move is built once. What moves is
@@ -950,6 +969,21 @@ function Row({
               ) : null}
             </span>
           ) : null}
+          {writes ? (
+            <span className={cn('flex w-[30px] shrink-0 items-center justify-end', GUTTER)}>
+              {onToggleHidden === undefined ? null : (
+                <button
+                  type="button"
+                  title={hideLabel}
+                  onClick={() => onToggleHidden(row)}
+                  className="text-muted-foreground hover:text-ink flex shrink-0 items-center rounded-sm px-2"
+                >
+                  <HugeiconsIcon icon={isHidden ? ViewIcon : ViewOffSlashIcon} size={14} aria-hidden />
+                  <span className="sr-only">{hideLabel}</span>
+                </button>
+              )}
+            </span>
+          ) : null}
           {/* Demoted, not removed: this app replaces the ADO tab for reading a
               PR, and there will always be something only ADO can do. */}
           <a
@@ -1043,10 +1077,26 @@ export function useInboxSelection(rows: readonly PullRequestRow[]): number | nul
     if (document.activeElement === focused) focused?.blur()
   })
 
-  // Moving focus, not just painting a highlight: it is what puts the row in
-  // front of a screen reader, and it scrolls the row into view for free.
+  // When the selected row leaves the list (hidden, merged, gone after a poll),
+  // the selection moves to the row now in its place, so the next `j` carries on
+  // from there instead of starting again at the top.
+  const place = useRef(0)
   useEffect(() => {
     if (selected === null) return
+    const at = rows.findIndex((row) => row.id === selected)
+    if (at !== -1) {
+      place.current = at
+      return
+    }
+    setSelected(rows.length === 0 ? null : rows[Math.min(place.current, rows.length - 1)].id)
+  }, [rows, selected])
+
+  // Moving focus, not just painting a highlight: it is what puts the row in
+  // front of a screen reader, and it scrolls the row into view for free. Not
+  // while someone is typing, because a search that filters out the selected
+  // row moves the selection and must not take the box's focus with it.
+  useEffect(() => {
+    if (selected === null || isTextEntry(document.activeElement)) return
     const row = linkOf(selected)
     row?.focus()
     // Absent in jsdom, and the selection is still correct without it.
@@ -1070,6 +1120,9 @@ export function PullRequestSection({
   onResolveCallout,
   onRequeue,
   onMerge,
+  hiddenIds,
+  onToggleHidden,
+  note,
 }: {
   title: string
   rows: readonly PullRequestRow[]
@@ -1117,6 +1170,12 @@ export function PullRequestSection({
    * request before it offers the write.
    */
   onMerge?: (row: AddressableRow) => void
+  /** Rows you hid that are drawn anyway, quieter, because you asked to see them. */
+  hiddenIds?: ReadonlySet<number>
+  /** Given, every row draws a button that hides it, or shows it again. */
+  onToggleHidden?: (row: PullRequestRow) => void
+  /** Drawn beside the heading, after the count. */
+  note?: ReactNode
 }) {
   const of = total !== undefined && total !== rows.length ? total : null
   const list = (subset: readonly PullRequestRow[]) => (
@@ -1136,9 +1195,11 @@ export function PullRequestSection({
           isSelected={row.id === selectedId}
           mine={mine}
           roomy={roomy}
+          isHidden={hiddenIds?.has(row.id) ?? false}
           onResolveCallout={onResolveCallout}
           onRequeue={onRequeue}
           onMerge={onMerge}
+          onToggleHidden={onToggleHidden}
         />
       ))}
     </ul>
@@ -1150,15 +1211,18 @@ export function PullRequestSection({
           accessible name would otherwise run together as "Mine3". `.annotation`
           then carries the whole visual style, so the section names read as the
           labels on a drawing rather than as headings competing with the title. */}
-      <h2
-        aria-label={`${title}, ${rows.length}${of === null ? '' : ` of ${of}`} pull requests`}
-        className="annotation flex items-baseline gap-2"
-      >
-        {title}
-        <span className="tabular-nums">
-          {of === null ? rows.length : `${rows.length} of ${of}`}
-        </span>
-      </h2>
+      <div className="flex items-baseline gap-2">
+        <h2
+          aria-label={`${title}, ${rows.length}${of === null ? '' : ` of ${of}`} pull requests`}
+          className="annotation flex items-baseline gap-2"
+        >
+          {title}
+          <span className="tabular-nums">
+            {of === null ? rows.length : `${rows.length} of ${of}`}
+          </span>
+        </h2>
+        {note}
+      </div>
       {/* A drawn rule instead of the list's top border. It is 6px tall, which is
           where the margins went: a 1px line needed none. */}
       <div className="sketch-rule mt-1 mb-1.5" aria-hidden />

@@ -706,6 +706,41 @@ describe('PullRequestSection', () => {
     })
   })
 
+  describe('the hide action', () => {
+    it('hands the page the row it was pressed on', async () => {
+      const onToggleHidden = vi.fn()
+      render(
+        <PullRequestSection
+          title="Assigned to me"
+          rows={[row()]}
+          empty="none"
+          onToggleHidden={onToggleHidden}
+        />,
+      )
+
+      await userEvent.click(screen.getByRole('button', { name: 'Hide until something changes' }))
+
+      expect(onToggleHidden).toHaveBeenCalledWith(expect.objectContaining({ id: 3302 }))
+    })
+
+    it('offers to show a hidden row again, and says it is hidden', () => {
+      render(
+        <PullRequestSection
+          title="Assigned to me"
+          rows={[row()]}
+          empty="none"
+          hiddenIds={new Set([3302])}
+          onToggleHidden={vi.fn()}
+        />,
+      )
+
+      expect(screen.getByRole('button', { name: 'Show again' })).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: /disable sql/ })).toHaveAccessibleDescription(
+        /· hidden$/,
+      )
+    })
+  })
+
   describe('the reviewer faces', () => {
     const person = (displayName: string, vote = 0) => ({
       id: displayName,
@@ -1184,6 +1219,22 @@ describe('useInboxSelection', () => {
     // The bottom of the page is the bottom of "Assigned to me", which now renders
     // second.
     expect(selected()).toBe('1')
+  })
+
+  it('moves to the row in its place when the selected row leaves the list', async () => {
+    const user = userEvent.setup()
+    const { rerender } = render(
+      <Inbox assigned={[row({ id: 1 }), row({ id: 2 }), row({ id: 3 })]} mine={[]} />,
+    )
+
+    await user.keyboard('jj')
+    expect(selected()).toBe('2')
+
+    rerender(<Inbox assigned={[row({ id: 1 }), row({ id: 3 })]} mine={[]} />)
+    await waitFor(() => expect(selected()).toBe('3'))
+
+    rerender(<Inbox assigned={[row({ id: 1 })]} mine={[]} />)
+    await waitFor(() => expect(selected()).toBe('1'))
   })
 
   it('focuses the selected row, so the keyboard and the screen reader agree', async () => {

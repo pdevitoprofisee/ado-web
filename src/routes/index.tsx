@@ -1,4 +1,4 @@
-import { useId, useMemo, useReducer, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useReducer, useRef, useState } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { TextField, ToggleButton } from 'react-aria-components'
@@ -15,8 +15,10 @@ import { SEARCHES, filterPullRequests } from '@/lib/pr-search'
 import { useRequeueRow } from '@/lib/requeue'
 import { useRoomyRows } from '@/lib/row-density'
 import { useHideDrafts } from '@/lib/draft-visibility'
+import { partitionHidden, useHiddenPullRequests } from '@/lib/hidden-prs'
 import { toggleTheme, useTheme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
+import { useCommand } from '@/commands/command-provider'
 import { MergeDialog } from '@/components/merge-dialog'
 import { PullRequestSection, useInboxSelection } from '@/components/pr-list'
 import { useHydration } from '@/components/use-hydration'
@@ -233,19 +235,46 @@ function Home() {
   const [grouped, setGrouped] = useGroupByRepository()
   const [roomy, setRoomy] = useRoomyRows()
   const [hideDrafts, setHideDrafts] = useHideDrafts()
+  const { hidden, hide, unhide, forget } = useHiddenPullRequests()
+  const [revealed, setRevealed] = useState(false)
   const searched = useId()
 
   // Drafts leave before search and hydration, so a hidden draft costs no
-  // hydration calls and does not count in the "3 of 9" totals.
+  // hydration calls and does not count in the "3 of 9" totals. Rows you hid
+  // leave at the same point, unless you asked to see them.
+  //
+  // The hidden set is checked against every assigned row, drafts included, so
+  // that turning on "Hide drafts" does not forget a hidden draft.
   const shown = useMemo(() => {
     const keep = (rows: readonly PullRequestRow[]) =>
       hideDrafts ? rows.filter((row) => !row.isDraft) : rows
+    const parted = partitionHidden(inbox?.assignedToMe ?? [], hidden, inbox?.identity.id ?? '')
     const mine = keep(inbox?.mine ?? [])
-    const assignedToMe = keep(inbox?.assignedToMe ?? [])
-    const all = (inbox?.mine.length ?? 0) + (inbox?.assignedToMe.length ?? 0)
+    const hiddenRows = keep(parted.hidden)
+    const assignedToMe = keep(revealed ? (inbox?.assignedToMe ?? []) : parted.visible)
+    const drafts = hideDrafts
+      ? [...(inbox?.mine ?? []), ...(inbox?.assignedToMe ?? [])].filter((row) => row.isDraft)
+          .length
+      : 0
 
-    return { mine, assignedToMe, drafts: all - mine.length - assignedToMe.length }
-  }, [inbox, hideDrafts])
+    return {
+      mine,
+      assignedToMe,
+      hiddenIds: new Set(hiddenRows.map((row) => row.id)),
+      stale: parted.stale,
+      drafts,
+    }
+  }, [inbox, hideDrafts, hidden, revealed])
+
+  // Only a poll that answered can say a hidden pull request changed or left. A
+  // failed one has no rows, and would otherwise wipe the whole set.
+  useEffect(() => {
+    if (inbox !== null && shown.stale.length > 0) forget(shown.stale)
+  }, [inbox, shown.stale, forget])
+
+  // Nothing left to show means nothing to hide again either, so the next row you
+  // hide leaves the list instead of turning quiet.
+  if (revealed && shown.hiddenIds.size === 0) setRevealed(false)
 
   // What each section actually draws. The unsearched arrays stay reachable as
   // `shown.mine` / `shown.assignedToMe`, and the headings below use them to say
@@ -267,6 +296,15 @@ function Home() {
     [mine, assigned, grouped],
   )
   const selectedId = useInboxSelection(selectable)
+
+  const toggleHidden = (row: PullRequestRow) => {
+    if (shown.hiddenIds.has(row.id)) unhide(row.id)
+    else if (inbox) hide(row, inbox.identity.id)
+  }
+  useCommand('inbox.hide', () => {
+    const row = assigned.find((one) => one.id === selectedId)
+    if (row) toggleHidden(row)
+  })
 
   // Hydration gets the *unsearched* rows, and that difference is the point.
   // `useHydration` keys on the content of what it is handed, so filtering here
@@ -494,7 +532,9 @@ function Home() {
                 shown.assignedToMe.length === 0
                   ? inbox.assignedToMe.length === 0
                     ? 'Nothing waiting on you.'
-                    : 'Only drafts are waiting on you, and they are hidden.'
+                    : shown.hiddenIds.size > 0
+                      ? 'Everything waiting on you is hidden.'
+                      : 'Only drafts are waiting on you, and they are hidden.'
                   : noMatch('pull request waiting on you')
               }
               hydration={hydrationOf}
@@ -503,6 +543,27 @@ function Home() {
               onResolveCallout={onResolveCallout}
               onRequeue={onRequeue}
               onMerge={setMerging}
+              hiddenIds={shown.hiddenIds}
+              onToggleHidden={toggleHidden}
+              note={
+                shown.hiddenIds.size > 0 ? (
+                  <span className="annotation">
+                    · {shown.hiddenIds.size} hidden ·{' '}
+                    <button
+                      type="button"
+                      onClick={() => setRevealed(!revealed)}
+                      aria-label={
+                        revealed
+                          ? 'Hide them again'
+                          : `Show ${shown.hiddenIds.size} hidden pull requests`
+                      }
+                      className="hover:text-teal-600 underline underline-offset-4"
+                    >
+                      {revealed ? 'hide' : 'show'}
+                    </button>
+                  </span>
+                ) : null
+              }
             />
           </div>
 

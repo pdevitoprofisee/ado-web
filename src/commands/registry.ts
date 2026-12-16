@@ -59,6 +59,8 @@ export const COMMANDS = [
   { id: 'review.viewed', key: 'v', label: 'Mark this file read or unread', group: 'Review' },
   { id: 'review.nextFinding', key: '}', label: 'Next Sonar finding', group: 'Review' },
   { id: 'review.previousFinding', key: '{', label: 'Previous Sonar finding', group: 'Review' },
+  // Local like `v`: the hidden set lives in this browser and tells nobody.
+  { id: 'inbox.hide', key: 'h', label: 'Hide or show the selected pull request', group: 'View' },
   // A shell command, so it works on the diff as well as the inbox — the visible
   // control lives in the inbox header, and the diff is where you are when the
   // room gets dark.
