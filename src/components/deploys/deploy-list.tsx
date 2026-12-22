@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
-import { Actions, Ago, Badge, BlockedNote, PlanSummary, StateBadge, Steps, short, useNow } from './run-parts'
-import { STATUS_FILTERS, formatSeconds, stepSeconds } from '@/lib/deploys'
+import { Actions, Ago, Badge, BlockedNote, PlanSummary, StateBadge, Steps, useNow } from './run-parts'
+import { STATUS_FILTERS, formatSeconds, stepSeconds, short } from '@/lib/deploys'
 import { ENVIRONMENTS } from '@/lib/deploys-contract'
 import { cn } from '@/lib/utils'
 

@@ -469,3 +469,80 @@ export function parseDeployAction(input: unknown): DeployAction {
   }
   throw new Error('kind must be retry, cancel or run.')
 }
+
+export const short = (sha: string) => sha.slice(0, 8)
+
+export type Tone = 'ok' | 'busy' | 'bad' | 'wait' | 'idle'
+
+export interface DeployStatus {
+  readonly tone: Tone
+  readonly label: string
+  readonly detail: string | null
+  /** The run that the status describes. */
+  readonly run: Run | null
+}
+
+const status = (tone: Tone, label: string, detail: string | null = null, run: Run | null = null): DeployStatus => ({
+  tone,
+  label,
+  detail,
+  run,
+})
+
+const UNCERTAIN = 'Live build uncertain'
+
+function runStatus(run: Run): DeployStatus {
+  const step = run.steps?.find((s) => s.state === 'running')?.name
+  const moving = (label: string) => status('busy', step ? `${label} · ${step}` : label, run.subject, run)
+
+  switch (run.state.kind) {
+    case 'queued':
+      return moving('Queued')
+    case 'running':
+      return moving('Deploying')
+    case 'canceling':
+      return moving('Canceling')
+    case 'blocked':
+      return status('wait', 'Waits for approval', run.subject, run)
+    case 'failed':
+      return status('bad', 'Deploy failed', run.state.failure.cause, run)
+    // A finished run is never up next.
+    case 'deployed':
+    case 'unchanged':
+    case 'unverified':
+    case 'canceled':
+      return status('idle', 'Unknown', run.subject, run)
+  }
+}
+
+export function statusOf(env: Environment, runs: readonly Run[]): DeployStatus {
+  const next = env.upNext
+  switch (next.kind) {
+    case 'run':
+    case 'failed': {
+      const run = runs.find((r) => r.id === next.runId)
+      return run ? runStatus(run) : status('idle', 'Unknown')
+    }
+    case 'building':
+      return status('busy', 'Building image', next.subject ?? short(next.commit))
+    case 'imageFailed':
+      return status('bad', 'Image build failed', next.subject ?? short(next.commit))
+    // The distance to main is measured from the live build, so doubt about that build is doubt about the distance.
+    case 'level':
+      return env.liveUncertain ? status('idle', UNCERTAIN) : status('ok', 'Level with main')
+    case 'behind':
+      return env.liveUncertain ? status('idle', UNCERTAIN) : status('idle', `${next.by} behind main`)
+    case 'unknown':
+      if (env.liveUncertain) return status('idle', UNCERTAIN)
+      return status('idle', env.live ? 'Distance to main unknown' : 'Nothing queued')
+  }
+}
+
+export function liveTagOf({ live, liveUncertain }: Environment): string {
+  if (!live) return liveUncertain ? 'live build unknown' : 'no recent deploy'
+  return liveUncertain ? `${live.tag} (uncertain)` : live.tag
+}
+
+/** The newest runs that the live build and the status do not already show. */
+export const recentRunsOf = (env: Environment, runs: readonly Run[], { run }: DeployStatus): Run[] =>
+  runs.filter((r) => r.env === env.name && r.id !== env.live?.runId && r.id !== run?.id).slice(0, 3)

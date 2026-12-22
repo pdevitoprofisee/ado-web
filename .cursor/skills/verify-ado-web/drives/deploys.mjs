@@ -2,9 +2,9 @@ import { existsSync, readFileSync } from 'node:fs'
 
 export default async ({ page, url, run, shot, note, expect }) => {
   await page.goto(url)
-  const entry = page.getByRole('link', { name: 'deploys', exact: true })
+  const entry = page.getByRole('link', { name: 'all deploys', exact: true })
   await entry.waitFor({ timeout: 60_000 })
-  await shot('inbox-header')
+  await shot('inbox-panel')
   await entry.click()
   const prod = page.getByRole('region', { name: 'Prod' })
   const list = page.getByRole('region', { name: 'Deploys', exact: true })

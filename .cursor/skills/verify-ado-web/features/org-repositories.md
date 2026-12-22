@@ -11,7 +11,7 @@ The org repositories page lists every repository in the ADO organization in one 
 
 ## How to get to it (user POV)
 
-- Choose the `org repositories` link in the inbox header or on `/repos`, or open `/org-repos`.
+- Choose `Org repositories` in the sidebar, the `org repositories` link on `/repos`, or open `/org-repos`.
 - Press `j` and `k` to move through the list.
 
 ## Driving it with drive.mjs

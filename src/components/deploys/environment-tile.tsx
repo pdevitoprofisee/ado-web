@@ -1,6 +1,6 @@
 import { ActionButton } from './action-button'
-import { Actions, Ago, BlockedNote, PlanSummary, StateBadge, Steps, link, short, useNow } from './run-parts'
-import { cancelConfirmation, formatSeconds, runConfirmation } from '@/lib/deploys'
+import { Actions, Ago, BlockedNote, PlanSummary, StateBadge, Steps, link, useNow } from './run-parts'
+import { cancelConfirmation, formatSeconds, runConfirmation, short } from '@/lib/deploys'
 import { cn } from '@/lib/utils'
 
 import type { Environment, EnvName, Run, UpNext } from '@/lib/deploys-contract'

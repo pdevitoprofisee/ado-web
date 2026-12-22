@@ -12,7 +12,7 @@ The user sees every git repository one level under `ADO_WEB_REPOS_ROOT`, with it
 
 ## How to get to it (user POV)
 
-- Choose the `repositories` link in the inbox header, or open `/repos`.
+- Choose `Your repositories` in the sidebar, or open `/repos`.
 - Choose a repository name in the list, or open `/repos/<slug>`.
 - Choose the `commits` link in the branch diff header, or open `/repos/<slug>/commits`.
 - Choose a commit in the history, or open `/repos/<slug>/commit/<sha>`.

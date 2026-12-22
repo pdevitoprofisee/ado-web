@@ -51,10 +51,6 @@ function OrgRepositoriesPage() {
           </p>
         </div>
         <p className="text-muted-foreground text-xs">
-          <Link to="/" className="text-ink hover:text-teal-600 underline underline-offset-4">
-            inbox
-          </Link>
-          {' · '}
           <Link to="/repos" className="text-ink hover:text-teal-600 underline underline-offset-4">
             your repositories
           </Link>

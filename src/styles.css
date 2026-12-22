@@ -276,7 +276,7 @@
   --input: var(--line-soft);
   --ring: var(--teal-500);
 
-  /* Charts and sidebar: unused today, kept in Prof terms so a
+  /* Charts: unused today, kept in Prof terms so a
      future generated shadcn component lands on-palette. */
   --chart-1: var(--teal-500);
   --chart-2: var(--ink-700);

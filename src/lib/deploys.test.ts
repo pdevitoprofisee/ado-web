@@ -10,17 +10,20 @@ import {
   environmentsOf,
   filtersOf,
   isBusy,
+  liveTagOf,
   parseDeployAction,
   readLog,
+  recentRunsOf,
   retryConfirmation,
   runConfirmation,
+  statusOf,
   stepSeconds,
   toRun,
 } from './deploys'
 import { KEY_VAULT_LOG, RECORDS, UNCHANGED_LOG, build, deployedLog, task } from '@/test/deploys-fixtures'
 
 import type { Build, Facts, TimelineRecord } from './deploys'
-import type { EnvName, Environment, Run } from './deploys-contract'
+import type { EnvName, Environment, Run, RunState, UpNext } from './deploys-contract'
 
 const run = (
   id: number,
@@ -388,5 +391,92 @@ describe('confirmations', () => {
     expect(confirmation.body).toContain('image tag5')
     expect(confirmation.body).toContain('changes nothing when main has a newer image')
     expect(retryConfirmation({ ...failed(5), manual: true }).body).not.toContain('changes nothing')
+  })
+})
+
+describe('the status of an environment', () => {
+  const base = run(5)
+  const prod = (upNext: UpNext, liveUncertain = false): Environment => ({
+    name: 'Prod',
+    setup: 'ready',
+    live: { tag: 'tag4', commit: 'sha4', subject: 'Ship it', runId: 4, at: '2026-12-21T10:00:00Z', by: 'Build Service', url: '' },
+    liveUncertain,
+    keptImage: null,
+    upNext,
+    waiting: [],
+  })
+  const described = (state: RunState, step?: string): Run => ({
+    ...base,
+    subject: 'Change it',
+    state,
+    steps: step ? [{ name: step, state: 'running', startedAt: null, finishedAt: null }] : [],
+  })
+  const of = (state: RunState, step?: string) => statusOf(prod({ kind: 'run', runId: 5 }), [described(state, step)])
+
+  it.each([
+    ['queued', 'busy', 'Queued'],
+    ['running', 'busy', 'Deploying'],
+    ['canceling', 'busy', 'Canceling'],
+    ['blocked', 'wait', 'Waits for approval'],
+  ] as const)('describes a %s run', (kind, tone, label) => {
+    expect(of({ kind })).toMatchObject({ tone, label, detail: 'Change it', run: { id: 5 } })
+  })
+
+  it('names the step that runs', () => {
+    expect(of({ kind: 'running' }, 'Apply').label).toBe('Deploying · Apply')
+  })
+
+  it('gives the cause of a failed run', () => {
+    const state: RunState = { kind: 'failed', failure: { cause: 'The quota is full.', step: null, lines: [] } }
+
+    expect(statusOf(prod({ kind: 'failed', runId: 5 }), [described(state)])).toMatchObject({
+      tone: 'bad',
+      label: 'Deploy failed',
+      detail: 'The quota is full.',
+    })
+  })
+
+  it('does not guess about a run that it does not have', () => {
+    expect(statusOf(prod({ kind: 'run', runId: 9 }), [base])).toMatchObject({ tone: 'idle', label: 'Unknown', run: null })
+  })
+
+  it('describes an image build and a failed one', () => {
+    const image = { commit: 'abcdef123456', subject: null, image: '7' }
+
+    expect(statusOf(prod({ kind: 'building', ...image }), [])).toMatchObject({ tone: 'busy', label: 'Building image', detail: 'abcdef12' })
+    expect(statusOf(prod({ kind: 'imageFailed', ...image, subject: 'Break it', url: '' }), [])).toMatchObject({
+      tone: 'bad',
+      label: 'Image build failed',
+      detail: 'Break it',
+    })
+  })
+
+  it('says how far live is from main', () => {
+    expect(statusOf(prod({ kind: 'level' }), [])).toMatchObject({ tone: 'ok', label: 'Level with main' })
+    expect(statusOf(prod({ kind: 'behind', by: 3 }), [])).toMatchObject({ tone: 'idle', label: '3 behind main' })
+    expect(statusOf(prod({ kind: 'unknown' }), []).label).toBe('Distance to main unknown')
+    expect(statusOf({ ...prod({ kind: 'unknown' }), live: null }, []).label).toBe('Nothing queued')
+  })
+
+  it.each([{ kind: 'level' }, { kind: 'behind', by: 3 }, { kind: 'unknown' }] as const)(
+    'claims nothing from an uncertain live build when up next is $kind',
+    (upNext) => {
+      expect(statusOf(prod(upNext, true), [])).toMatchObject({ tone: 'idle', label: 'Live build uncertain' })
+    },
+  )
+
+  it('marks the tag of an uncertain live build', () => {
+    expect(liveTagOf(prod({ kind: 'level' }))).toBe('tag4')
+    expect(liveTagOf(prod({ kind: 'level' }, true))).toBe('tag4 (uncertain)')
+    expect(liveTagOf({ ...prod({ kind: 'level' }), live: null })).toBe('no recent deploy')
+    expect(liveTagOf({ ...prod({ kind: 'level' }, true), live: null })).toBe('live build unknown')
+  })
+
+  it('lists three recent runs, without the live run and the run it already describes', () => {
+    const env = prod({ kind: 'run', runId: 8 })
+    const dev: Run = { ...run(9), env: 'Dev' }
+    const runs = [dev, run(8), run(7), run(6), run(4), run(3), run(2)]
+
+    expect(recentRunsOf(env, runs, statusOf(env, runs)).map((r) => r.id)).toEqual([7, 6, 3])
   })
 })

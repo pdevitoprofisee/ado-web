@@ -11,6 +11,7 @@ import {
   saveAdoCredential,
   saveSonarCredential,
 } from '@/server/credentials-fn'
+import { DEPLOYS_KEY } from '@/components/deploys/action-button'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -30,7 +31,7 @@ import type { CredentialKind } from '@/server/credentials'
 
 export const Route = createFileRoute('/onboarding')({
   component: Onboarding,
-  // The word the inbox links it by, so the tab and the link agree — the file is
+  // The word the sidebar links it by, so the tab and the link agree — the file is
   // named for the errand, the page is named for the thing.
   head: () => pageTitle('Connections'),
 })
@@ -145,7 +146,10 @@ function useForget(kind: CredentialKind) {
 
   return useMutation({
     mutationFn: () => forgetCredentialFn({ data: { kind } }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: STATUS_KEY }),
+    onSuccess: () => {
+      if (kind === 'azure-devops') void queryClient.invalidateQueries({ queryKey: DEPLOYS_KEY })
+      return queryClient.invalidateQueries({ queryKey: STATUS_KEY })
+    },
   })
 }
 
@@ -222,6 +226,7 @@ function AzureDevOpsSection({ configured, org }: { configured: boolean; org: str
       // keystroke away from a screenshot.
       setPat('')
       void queryClient.invalidateQueries({ queryKey: STATUS_KEY })
+      void queryClient.invalidateQueries({ queryKey: DEPLOYS_KEY })
     },
   })
 

@@ -8,8 +8,6 @@ import { cn } from '@/lib/utils'
 import type { ReactNode } from 'react'
 import type { Run, RunState, Step } from '@/lib/deploys-contract'
 
-export const short = (sha: string) => sha.slice(0, 8)
-
 export const link = 'text-ink hover:text-teal-600 text-xs underline underline-offset-4'
 
 const BADGE: Record<RunState['kind'], readonly [label: string, tone: string]> = {

@@ -12,7 +12,7 @@ The connections page holds the ADO organization with its personal access token, 
 
 ## How to get to it (user POV)
 
-- Choose the `connections` link in the inbox header, or open `/onboarding`.
+- Choose `Connections` in the sidebar, or open `/onboarding`.
 - Choose `connections` in the `Not connected yet` alert on the inbox.
 
 ## Driving it with drive.mjs

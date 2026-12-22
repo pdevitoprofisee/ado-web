@@ -7,14 +7,26 @@ import { isTextEntry } from './text-entry'
 import type { RefObject } from 'react'
 import type { CommandId } from './registry'
 
-// One keydown listener for the whole app. Surfaces don't add their own — they
+// One keydown listener for every bare key. Surfaces don't add their own — they
 // say which registry command they implement and get called when its key is
 // pressed, so every shortcut is discoverable from ./registry.ts.
+
+/** Enter on a focused link or button belongs to that control, not to a command. */
+const activatesControl = (event: KeyboardEvent) =>
+  event.key === 'Enter' && event.target instanceof Element && event.target.closest('a[href], button, summary') !== null
 
 type HandlerRef = RefObject<() => void>
 type Bind = (id: CommandId, handler: HandlerRef) => () => void
 
 const BindContext = createContext<Bind | null>(null)
+const ShowShortcutsContext = createContext<(() => void) | null>(null)
+
+/** Opens the `?` sheet, for a control that does what the key does. */
+export function useShowShortcuts(): () => void {
+  const show = useContext(ShowShortcutsContext)
+  if (!show) throw new Error('useShowShortcuts() used outside a CommandProvider')
+  return show
+}
 
 /**
  * Binds `handler` to a registry command for as long as the component is
@@ -50,6 +62,8 @@ export function CommandProvider({ children }: { children: React.ReactNode }) {
   const bindings = useRef(new Map<CommandId, Array<HandlerRef>>())
   const [isSheetOpen, setSheetOpen] = useState(false)
 
+  const showShortcuts = useCallback(() => setSheetOpen(true), [])
+
   const bind = useCallback<Bind>((id, handler) => {
     // A stack rather than a slot: two surfaces can own the same key across a
     // route transition, so the most recent binding wins and hands the key back
@@ -72,7 +86,7 @@ export function CommandProvider({ children }: { children: React.ReactNode }) {
       // the OS; Shift is allowed because `?` needs it.
       if (event.ctrlKey || event.metaKey || event.altKey) return
       if (event.isComposing) return
-      if (isTextEntry(event.target)) return
+      if (isTextEntry(event.target) || activatesControl(event)) return
 
       const command = COMMANDS.find((entry) => entry.key === event.key)
       if (!command) return
@@ -97,8 +111,8 @@ export function CommandProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <BindContext value={bind}>
-      <ShellCommands onShowShortcuts={() => setSheetOpen(true)} />
-      {children}
+      <ShellCommands onShowShortcuts={showShortcuts} />
+      <ShowShortcutsContext value={showShortcuts}>{children}</ShowShortcutsContext>
       <ShortcutSheet
         isOpen={isSheetOpen}
         onOpenChange={setSheetOpen}

@@ -13,7 +13,8 @@ The deploys view at `/deploys` shows the `formation-deploy` pipeline for Prod an
 
 ## How to get to it (user POV)
 
-- Open `/` and choose the `deploys` link in the header.
+- Choose `Deploys` or its `Prod` row in the sidebar.
+- On `/`, choose `all deploys` in the Prod panel.
 - Open `/deploys`. `?env=Dev` and `?status=failed` preset the filters.
 
 ## Driving it with drive.mjs

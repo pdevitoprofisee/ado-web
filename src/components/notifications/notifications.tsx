@@ -1,10 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Dialog as DialogPrimitive, Modal as ModalPrimitive } from 'react-aria-components'
 import { HugeiconsIcon } from '@hugeicons/react'
 import {
   Cancel01Icon,
-  Notification03Icon,
   VolumeHighIcon,
   VolumeOffIcon,
 } from '@hugeicons/core-free-icons'
@@ -19,7 +18,7 @@ import { useMarkAllRead, useMarkRead, useNotifications } from './use-notificatio
 
 import type { Notification, NotificationKind } from '@/server/notifications'
 
-// The bell, the badge, and the panel behind them.
+// The notification panel. The control that opens it lives in the sidebar.
 //
 // **Built on `react-aria-components` directly rather than on `Dialog`.** The
 // decision is geometry, not preference: `dialog.tsx`'s `Dialog` is a centred
@@ -111,8 +110,7 @@ function NotificationRow({
   )
 }
 
-export function Notifications() {
-  const [isOpen, setOpen] = useState(false)
+export function Notifications({ isOpen, onOpenChange: setOpen }: { isOpen: boolean; onOpenChange: (isOpen: boolean) => void }) {
   const query = useNotifications()
   const markRead = useMarkRead()
   const markAllRead = useMarkAllRead()
@@ -121,13 +119,13 @@ export function Notifications() {
   const items = query.data?.items ?? []
   const unread = query.data?.unread ?? 0
 
-  useCommand('view.notifications', () => setOpen((open) => !open))
+  useCommand('view.notifications', () => setOpen(!isOpen))
 
   // The audio context is created on the first gesture of the session and not
-  // before — see `notify.ts`. Listening here rather than on the bell because the
+  // before — see `notify.ts`. Listening here rather than on its control because the
   // gesture that unlocks it should be *any* gesture: a notification arriving two
-  // minutes into a reading session must be audible without anyone having clicked
-  // the bell first.
+  // minutes into a reading session must be audible without anyone having opened
+  // the panel first.
   useEffect(() => {
     const unlock = () => unlockAudio()
     window.addEventListener('pointerdown', unlock, { once: true })
@@ -141,24 +139,6 @@ export function Notifications() {
 
   return (
     <>
-      {/* Bottom left, because the other three corners are taken: the inbox owns
-          its top-right controls, the devtools own bottom-right, and a page's own
-          heading owns top-left. */}
-      <Button
-        variant="outline"
-        size="icon"
-        onPress={() => setOpen(true)}
-        aria-label={unread === 0 ? 'Notifications' : `Notifications, ${unread} unread`}
-        className="fixed bottom-3 left-3 z-40 shadow-popover"
-      >
-        <HugeiconsIcon icon={Notification03Icon} size={16} aria-hidden />
-        {unread > 0 && (
-          <span className="prof-badge prof-badge--red absolute -top-2 -right-2 px-1.5 py-0.5 text-2xs leading-none">
-            {unread > 99 ? '99+' : unread}
-          </span>
-        )}
-      </Button>
-
       <DialogOverlay isDismissable isOpen={isOpen} onOpenChange={setOpen}>
         <ModalPrimitive
           data-slot="notifications-panel"

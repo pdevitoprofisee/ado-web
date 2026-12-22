@@ -56,10 +56,23 @@ comment counts for N PRs is irreducibly 1+N calls (see notes). Cache keyed on
 
 Refresh: ~30 s for the open PR, ~2 min for the inbox, backing off when unfocused.
 
-**History** (`/history`, linked from the inbox header) is the same list with the
+**History** (`/history`, linked from the sidebar) is the same list with the
 opposite filter: pull requests *you* authored that are `completed` or `abandoned`,
 newest-closed first. Two ADO calls, one per outcome, both filtered by `creatorId`;
 no hydration and no polling, because a finished pull request does not change.
+
+### The shell
+
+Every page sits beside a sidebar that collapses to icons (`Ctrl+B` / `Cmd+B`), and becomes a
+modal sheet below 768px. Between 768px and 1023px it starts as icons, because the open sidebar
+leaves the inbox rows no room for a title. It holds the page links, the state of Prod,
+notifications, and the account menu. The inbox also has a Prod panel above its search box, which
+can collapse to one line.
+
+The sidebar reads the inbox from the query cache and never fetches it, so the count and the name
+appear after the inbox page has loaded once. The deploy state is different: it is on every page,
+so the shell polls it. The shell holds the only interval, because each observer with an interval
+runs its own timer.
 
 ### The PR review view
 
