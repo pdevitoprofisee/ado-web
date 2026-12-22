@@ -30,6 +30,8 @@ export const CADENCE = {
    * are paid once.
    */
   history: 60 * 60_000,
+  deploysBusy: 10_000,
+  deploys: 60_000,
   /**
    * Visible, but nobody has touched the machine in a while. Slow rather than
    * stopped: the window is on screen, so a wrong number on it is still a wrong
