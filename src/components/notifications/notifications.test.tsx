@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render as renderReact, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -34,7 +35,7 @@ const {
 const DETAIL = '/pr/$projectId/$repositoryId/$prId'
 
 /**
- * A row links to a pull request and the bell binds a shortcut, so the panel
+ * A row links to a pull request and the panel binds a shortcut, so the panel
  * needs a router and the command provider in context — `RouterContextProvider`
  * for `pr-list.test.tsx`' reason, and a fresh `QueryClient` per render so no
  * test can read another's cache.
@@ -91,26 +92,26 @@ beforeEach(() => {
   vi.mocked(markAllNotificationsRead).mockResolvedValue({ changed: 2, unread: 0 })
 })
 
-describe('the bell', () => {
-  it('counts what has not been read yet', async () => {
-    answer([item(), item({ key: 'build:3302:abc', kind: 'build', read: true })])
-    render(<Notifications />)
+/** The sidebar's part: it holds the state and has a control that opens the panel. */
+function Panel() {
+  const [open, setOpen] = useState(false)
 
-    expect(await screen.findByRole('button', { name: 'Notifications, 1 unread' })).toBeTruthy()
-  })
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        Notifications
+      </button>
+      <Notifications isOpen={open} onOpenChange={setOpen} />
+    </>
+  )
+}
 
-  it('says nothing about a count of zero', async () => {
-    answer([item({ read: true })])
-    render(<Notifications />)
-
-    expect(await screen.findByRole('button', { name: 'Notifications' })).toBeTruthy()
-  })
-
-  it('opens the panel, and `b` opens it too', async () => {
+describe('opening the panel', () => {
+  it('opens from its control, and `b` opens and closes it', async () => {
     answer([item()])
-    render(<Notifications />)
+    render(<Panel />)
 
-    await userEvent.click(await screen.findByRole('button', { name: /Notifications/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Notifications' }))
     expect(await screen.findByRole('dialog', { name: 'Notifications' })).toBeTruthy()
 
     await userEvent.click(screen.getByRole('button', { name: 'Close notifications' }))
@@ -118,14 +119,17 @@ describe('the bell', () => {
 
     await userEvent.keyboard('b')
     expect(await screen.findByRole('dialog', { name: 'Notifications' })).toBeTruthy()
+
+    await userEvent.keyboard('b')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 })
 
 describe('the panel', () => {
   const open = async (items: readonly Notification[]) => {
     answer(items)
-    render(<Notifications />)
-    await userEvent.click(await screen.findByRole('button', { name: /Notifications/ }))
+    render(<Panel />)
+    await userEvent.click(screen.getByRole('button', { name: 'Notifications' }))
 
     return screen.findByRole('dialog', { name: 'Notifications' })
   }

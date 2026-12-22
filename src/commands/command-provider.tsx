@@ -15,6 +15,14 @@ type HandlerRef = RefObject<() => void>
 type Bind = (id: CommandId, handler: HandlerRef) => () => void
 
 const BindContext = createContext<Bind | null>(null)
+const ShowShortcutsContext = createContext<(() => void) | null>(null)
+
+/** Opens the `?` sheet, for a control that does what the key does. */
+export function useShowShortcuts(): () => void {
+  const show = useContext(ShowShortcutsContext)
+  if (!show) throw new Error('useShowShortcuts() used outside a CommandProvider')
+  return show
+}
 
 /**
  * Binds `handler` to a registry command for as long as the component is
@@ -49,6 +57,8 @@ export function CommandProvider({ children }: { children: React.ReactNode }) {
   // phase 3's virtualized rows will bind and unbind as they scroll.
   const bindings = useRef(new Map<CommandId, Array<HandlerRef>>())
   const [isSheetOpen, setSheetOpen] = useState(false)
+
+  const showShortcuts = useCallback(() => setSheetOpen(true), [])
 
   const bind = useCallback<Bind>((id, handler) => {
     // A stack rather than a slot: two surfaces can own the same key across a
@@ -97,8 +107,8 @@ export function CommandProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <BindContext value={bind}>
-      <ShellCommands onShowShortcuts={() => setSheetOpen(true)} />
-      {children}
+      <ShellCommands onShowShortcuts={showShortcuts} />
+      <ShowShortcutsContext value={showShortcuts}>{children}</ShowShortcutsContext>
       <ShortcutSheet
         isOpen={isSheetOpen}
         onOpenChange={setSheetOpen}

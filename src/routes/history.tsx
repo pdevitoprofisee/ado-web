@@ -52,11 +52,6 @@ function HistoryPage() {
             Pull requests you wrote that are finished — completed or abandoned.
           </p>
         </div>
-        <p className="text-muted-foreground text-xs">
-          <Link to="/" className="text-ink hover:text-teal-600 underline underline-offset-4">
-            inbox
-          </Link>
-        </p>
       </header>
 
       {query.isPending ? (

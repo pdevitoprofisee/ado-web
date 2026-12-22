@@ -2,8 +2,6 @@ import { useEffect, useId, useMemo, useReducer, useRef, useState } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { TextField, ToggleButton } from 'react-aria-components'
-import { BoardMathIcon } from '@hugeicons/core-free-icons'
-import { HugeiconsIcon } from '@hugeicons/react'
 
 import { inboxQuery } from '@/server/inbox-fn'
 import { CADENCE, useCadence } from '@/lib/cadence'
@@ -18,6 +16,7 @@ import { useHideDrafts } from '@/lib/draft-visibility'
 import { partitionHidden, useHiddenPullRequests } from '@/lib/hidden-prs'
 import { cn } from '@/lib/utils'
 import { useCommand } from '@/commands/command-provider'
+import { ProdPanel } from '@/components/deploys/prod-panel'
 import { MergeDialog } from '@/components/merge-dialog'
 import { PullRequestSection, useInboxSelection } from '@/components/pr-list'
 import { useHydration } from '@/components/use-hydration'
@@ -29,7 +28,6 @@ import {
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Kbd } from '@/components/ui/kbd'
 
 import type { KeyboardEvent, ReactNode } from 'react'
 import type { AddressableRow } from '@/components/pr-list'
@@ -341,81 +339,12 @@ function Home() {
 
   return (
     <main className="mx-auto flex max-w-4xl flex-col items-start gap-5 p-8">
-      <header className="flex w-full items-baseline justify-between gap-4">
-        {/* The drawn underline goes on an inline span, not on the block: it is
-            sized to 100% of its element, so on the <h1> it would rule the whole
-            page. It also costs 8px of padding-bottom, which the header's baseline
-            alignment absorbs. */}
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {/* The app's mark, and the same one the tab draws — see
-              `public/favicon.svg` and `public/favicon-dev.svg`, which are hand
-              copies of this icon and have to be edited alongside it. A chalkboard because that is what the sheet
-              under all of this is: Prof is drawn here as chalk on a deep board,
-              and in a tab strip of Azure DevOps pages the thing worth being is
-              not another git glyph. It also stays out of the way of `pr-list`,
-              where the git family is already spent on merge state.
+      {/* The drawn underline goes on an inline span: on the <h1> it would rule the whole page. */}
+      <h1 className="text-2xl font-semibold tracking-tight">
+        <span className="sketch-underline sketch-underline--teal">Inbox</span>
+      </h1>
 
-              Inside the <h1> rather than beside it, so the wordmark stays one
-              element and the header's baseline alignment keeps working: a flex
-              wrapper would hand the header an <svg> as its first item, and an
-              icon has no baseline to align the row on. `inline` because
-              Tailwind's preflight makes every svg a block, and
-              `align-text-bottom` to sit it on the descender — 24px semibold caps
-              reach ~17px above the baseline, so a 22px box left on the baseline
-              would stand a full 5px proud of the letters.
-
-              `pen-green` and not `ink`, matching the favicon so the tab and the
-              header are one mark; and not `teal-500`, which is the colour of the
-              underline beside it and would have made the lockup a single hue.
-              */}
-          <HugeiconsIcon
-            icon={BoardMathIcon}
-            size={22}
-            className="text-pen-green mr-2 inline align-text-bottom"
-            aria-hidden
-          />
-          <span className="sketch-underline sketch-underline--teal">ado-web</span>
-        </h1>
-        <p className="text-muted-foreground text-xs">
-          {/* Ahead of `connections`, because it goes somewhere you read rather
-              than somewhere you configure — and the inbox is the only page that
-              can reasonably own the way in: it is where "what happened to my
-              other pull requests" is asked from. */}
-          <Link to="/history" className="text-ink hover:text-teal-600 underline underline-offset-4">
-            history
-          </Link>
-          {' · '}
-          <Link to="/deploys" className="text-ink hover:text-teal-600 underline underline-offset-4">
-            deploys
-          </Link>
-          {' · '}
-          {/* Beside history and not in the `?` sheet: a page you open once a
-              session from a link already on screen has no wording worth printing
-              there, and every key it would want is one the list itself claims. */}
-          <Link to="/repos" className="text-ink hover:text-teal-600 underline underline-offset-4">
-            your repositories
-          </Link>
-          {' · '}
-          {/* "your" and "org" rather than one word twice: these are two lists of
-              two different things — what is on this disk, and what exists in Azure
-              DevOps — and a single label would send people to the wrong one. */}
-          <Link
-            to="/org-repos"
-            className="text-ink hover:text-teal-600 underline underline-offset-4"
-          >
-            org repositories
-          </Link>
-          {' · '}
-          <Link
-            to="/onboarding"
-            className="text-ink hover:text-teal-600 underline underline-offset-4"
-          >
-            connections
-          </Link>
-          {' · '}
-          <Kbd>?</Kbd> for shortcuts
-        </p>
-      </header>
+      {result && !result.connected ? null : <ProdPanel />}
 
       {/* A box rather than a bare line, so the first second of the app is a page
           with a placeholder drawn on it and not a page missing its content. */}
