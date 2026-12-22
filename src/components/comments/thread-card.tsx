@@ -107,10 +107,8 @@ function kindBadge(thread: Thread): string | null {
  * all: a vote or a push is a log line, and boxing it in the same ink as a
  * colleague's question puts the two on a footing they do not share.
  *
- * `bg-paper-1` rather than `bg-muted`, which is the one semantic token `.dark`
- * re-points — `--muted` becomes `--paper-2` on a board, where it reads as lifted
- * off the page. "Sunken" has to stay sunken in both themes or the axis says
- * nothing.
+ * `bg-paper-1` rather than `bg-muted`: `--muted` is `--paper-2`, which reads as
+ * lifted off the page. "Sunken" has to stay sunken or the axis says nothing.
  *
  * No `shadow-card` on any of them. A graphite lift is right for a sheet lying on
  * the page and wrong for something wedged into a scrolling column of code: three

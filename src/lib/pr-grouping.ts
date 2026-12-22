@@ -84,14 +84,12 @@ const STORAGE_KEY = 'ado-web.inbox.grouped'
 /**
  * The grouping toggle, remembered.
  *
- * A view preference outlives the tab it was set in — the same reasoning as the
- * theme, and the same defensive reads: `localStorage` *throws* on access in a
- * hardened browser profile, and an arrangement is not worth a blank page.
+ * A view preference outlives the tab it was set in. The reads are defensive
+ * because `localStorage` *throws* on access in a hardened browser profile, and
+ * an arrangement is not worth a blank page.
  *
- * Component state rather than `theme.ts`'s module store, because this has
- * exactly one consumer. The theme is shared by a header control and a tokeniser
- * inside a virtualised row, which is what a store is for; a single page's list
- * arrangement is not.
+ * Component state rather than a module store, because this has exactly one
+ * consumer.
  */
 export function useGroupByRepository(): readonly [boolean, (next: boolean) => void] {
   const [grouped, setGrouped] = useState<boolean>(() => {

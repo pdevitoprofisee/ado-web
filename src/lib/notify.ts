@@ -15,8 +15,9 @@ import type { NotificationKind } from '@/server/notifications'
 // **Muting is checked before anything is built.** `play` returns before it
 // touches the audio context, so a muted session never constructs an oscillator,
 // never resumes a suspended context, and never asks the browser for permission to
-// make a noise. The mute is a module store on `localStorage`, the same shape as
-// `theme.ts` and for the same reasons.
+// make a noise. The mute is a module store on `localStorage` rather than a context
+// provider: its consumers sit in unrelated trees, and a test cannot forget to
+// render a module.
 //
 // **Nothing plays before a gesture.** An `AudioContext` created without one is
 // born suspended, and resuming it uninvited is what browsers exist to prevent, so
@@ -26,9 +27,9 @@ import type { NotificationKind } from '@/server/notifications'
 // one that should not shout.
 //
 // The type import reaches a server module and is erased; it must stay
-// `import type`. `theme.ts` carries the same warning for the same reason.
+// `import type`.
 
-/** Where the mute lives. Same namespace as the theme's key. */
+/** Where the mute lives. */
 const STORAGE_KEY = 'ado-web.muted'
 
 /** Loud enough to hear over a keyboard, quiet enough not to be an alarm. */
@@ -69,7 +70,7 @@ let muted: boolean | undefined
 const listeners = new Set<() => void>()
 
 /**
- * Wrapped for `theme.ts`' reason: `localStorage` is absent during the prerender
+ * Wrapped because `localStorage` is absent during the prerender
  * and *throws* on access in a hardened profile. Silence is a better failure than
  * a blank page, and so is noise.
  */

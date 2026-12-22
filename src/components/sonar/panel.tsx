@@ -228,8 +228,7 @@ function GateSummary({ gate }: { gate: QualityGate }) {
       </p>
       {failing.length === 0 ? null : (
         // No box of its own: it is already inside one. Rows divided by the line at
-        // full strength — `/60` was tuned against a dark app and is nothing at all
-        // against warm paper — and not by `.sketch-rule`, which costs 6px a
+        // full strength, and not by `.sketch-rule`, which costs 6px a
         // boundary and would double the height of a four-condition gate.
         <ul aria-label="Failing conditions" className="mt-1 w-full">
           {failing.map((condition) => (
@@ -744,9 +743,7 @@ export function SonarPanel({
           <Empty>No open findings. Sonar reported nothing on this pull request.</Empty>
         ) : (
           // The panel's one outline, at Prof's construction weight: 1.5px of the
-          // quiet line around a sketch-md corner. `rounded-md` was a mechanical
-          // 6px, and `/60` on the stroke was tuned against a dark app — on warm
-          // paper it thins the only edge this list has to nearly nothing.
+          // quiet line around a sketch-md corner.
           <ul aria-label="Findings by rule" className="border-border w-full rounded-lg border-[1.5px]">
             {report.groups.map((group) => (
               <GroupRow

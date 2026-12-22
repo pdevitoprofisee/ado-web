@@ -3,7 +3,6 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { COMMANDS } from './registry'
 import { ShortcutSheet } from './shortcut-sheet'
 import { isTextEntry } from './text-entry'
-import { toggleTheme } from '@/lib/theme'
 
 import type { RefObject } from 'react'
 import type { CommandId } from './registry'
@@ -42,9 +41,6 @@ function ShellCommands({ onShowShortcuts }: { onShowShortcuts: () => void }) {
   // history and listens to popstate, so this lands in the router either way,
   // and the command layer stays usable (and testable) without a router.
   useCommand('nav.back', () => window.history.back())
-  // `toggleTheme` and not `useTheme()`: this component renders in the prerendered
-  // shell, and the store is only read when the key is actually pressed.
-  useCommand('view.theme', toggleTheme)
   return null
 }
 

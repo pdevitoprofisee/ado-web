@@ -16,7 +16,6 @@ import { useRequeueRow } from '@/lib/requeue'
 import { useRoomyRows } from '@/lib/row-density'
 import { useHideDrafts } from '@/lib/draft-visibility'
 import { partitionHidden, useHiddenPullRequests } from '@/lib/hidden-prs'
-import { toggleTheme, useTheme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 import { useCommand } from '@/commands/command-provider'
 import { MergeDialog } from '@/components/merge-dialog'
@@ -59,36 +58,6 @@ function watchable(rows: readonly PullRequestRow[], role: Role): WatchedPullRequ
           },
         ]
       : [],
-  )
-}
-
-/**
- * The visible half of dark mode, in the one line on the page that already
- * collects app-level affordances.
- *
- * Here and not in `pr-detail`'s header, which is about the pull request: its
- * toggles are statements about this reading pass, and which sheet the app is
- * drawn on outlives every pull request. The `t` key is bound in the shell, so
- * the diff is not stranded without it.
- *
- * Labelled with where it goes rather than where it is — the sheet you are
- * looking at already tells you that — and drawn as the `connections` link
- * beside it, because the two are the same kind of thing: quiet, textual and one
- * click from the rest of the page.
- */
-function ThemeToggle() {
-  const theme = useTheme()
-  const next = theme === 'dark' ? 'light' : 'dark'
-
-  return (
-    <button
-      type="button"
-      onClick={toggleTheme}
-      aria-label={`Switch to ${next} mode`}
-      className="text-ink hover:text-teal-600 underline underline-offset-4"
-    >
-      {next} mode
-    </button>
   )
 }
 
@@ -171,12 +140,9 @@ function InboxControls({
         />
       </TextField>
 
-      {/* Toggle buttons rather than the header's `dark mode` link, and the
-          difference is on purpose: that one names where a press *goes*, because
-          a theme has no state to show — the sheet you are on already tells you.
-          These have state worth showing, so each names its arrangement and holds
-          `aria-pressed`. Naming the destination here would give one control two
-          labels for one setting.
+      {/* These have state worth showing, so each names its arrangement and holds
+          `aria-pressed`. Naming where a press goes instead would give one
+          control two labels for one setting.
 
           Both name what they do to the rows rather than which of two views is
           on, because both are off by default: a label that read `Condensed rows`
@@ -384,7 +350,7 @@ function Home() {
           {/* The app's mark, and the same one the tab draws — see
               `public/favicon.svg` and `public/favicon-dev.svg`, which are hand
               copies of this icon and have to be edited alongside it. A chalkboard because that is what the sheet
-              under all of this is: Prof's dark mode is chalk on a deep board,
+              under all of this is: Prof is drawn here as chalk on a deep board,
               and in a tab strip of Azure DevOps pages the thing worth being is
               not another git glyph. It also stays out of the way of `pr-list`,
               where the git family is already spent on merge state.
@@ -450,8 +416,6 @@ function Home() {
           >
             connections
           </Link>
-          {' · '}
-          <ThemeToggle />
           {' · '}
           <Kbd>?</Kbd> for shortcuts
         </p>

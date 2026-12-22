@@ -230,8 +230,7 @@ export function Composer({
     // a `bg-card` thread reads as somewhere to type rather than as another panel.
     // `rounded-lg`, not `input.tsx`'s `rounded-sm`, because it is panel-sized —
     // and not bare `rounded`, which is the one step of the scale still mapped to a
-    // machine corner. The 1.5px pen matches every other bordered surface; `/60` on
-    // the line was tuned against a dark app and is nothing against warm paper.
+    // machine corner. The 1.5px pen matches every other bordered surface.
     // `relative` for the mention picker, which hangs off the bottom of this box:
     // anchoring it to the caret would mean measuring a textarea's text, and the
     // list ends up two lines under the caret either way.

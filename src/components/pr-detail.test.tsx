@@ -2006,7 +2006,7 @@ describe('PullRequestDetailView tabs', () => {
 
     // The stroke's colour is deliberately not here: a `var()` in an SVG
     // presentation attribute resolves to nothing in every browser, so it lives in
-    // `styles.css` where the theme rebinds it.
+    // `styles.css`.
     expect(inkIn(/Details/)?.querySelector('path')).not.toHaveAttribute('stroke')
 
     // Exactly one, and the active tab's — the pen lifts and draws again under the

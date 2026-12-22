@@ -1750,9 +1750,8 @@ function TabStrip({
  * new one: the pen lifts and draws again under the new label rather than sliding
  * across the gap, and a fresh element is also what restarts the animation.
  *
- * The `d` and the 160×8 box are `--stroke-underline-teal`'s, so light and dark
- * still meet at the same curve; `--teal-500` is the one thing that differs
- * between them and CSS already answers that.
+ * The `d` and the 160×8 box are `--stroke-underline-teal`'s, so both draw the
+ * same curve.
  */
 function TabInk() {
   return (
@@ -1773,7 +1772,7 @@ function TabInk() {
         // in an SVG presentation attribute is not resolved by any browser — and
         // an unresolvable `stroke` is `none`, so the first cut of this drew a
         // perfect invisible line. The stylesheet is where `--teal-500` can be
-        // read anyway, and it is where the theme rebinds it.
+        // read anyway.
         strokeWidth={2.2}
         strokeLinecap="round"
       />

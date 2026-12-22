@@ -33,7 +33,7 @@ const buttonVariants = cva(
       variant: {
         // Bordered in its own fill so the 1.5px edge doesn't read as an inset
         // gap under `bg-clip-padding`; hover deepens to the strongest ink,
-        // which brightens under `.dark` for free rather than fading the fill.
+        // which brightens rather than fading the fill.
         default:
           "border-primary bg-primary text-primary-foreground hover:border-ink-900 hover:bg-ink-900",
         // `bg-card`, not `bg-background`: an outlined control is a thing lying

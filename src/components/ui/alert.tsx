@@ -21,11 +21,6 @@ const alertVariants = cva(
       // in neutral ink; only a genuine failure gets a coloured pen.
       variant: {
         default: "border-ink bg-card text-card-foreground before:bg-[image:var(--hatch-navy)]",
-        // The description takes the pen at full strength, not the `/90` it used
-        // to. Prof's own danger surface is `pen-red` type on `pen-red-tint`,
-        // which measures 4.08:1 — already short of AA for 14px prose, and
-        // fading it to 90% took it to 3.9. Alpha on error text is a dark-theme
-        // habit that costs contrast the light theme cannot spare.
         destructive:
           "border-destructive bg-pen-red-tint text-destructive *:[svg]:text-current before:bg-[image:var(--hatch-red)]",
       },

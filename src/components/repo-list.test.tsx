@@ -345,7 +345,6 @@ describe('useRepoSelection', () => {
       'Previous item',
       'Open',
       'Back',
-      'Light or dark',
       'Keyboard shortcuts',
     ])
   })
