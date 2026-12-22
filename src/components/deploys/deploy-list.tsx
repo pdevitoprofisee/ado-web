@@ -84,14 +84,14 @@ function Row({ run, live, open, onOpen }: { run: Run; live: boolean; open: boole
       data-run-id={run.id}
       className={cn(
         'border-border border-b last:border-b-0',
-        live && 'relative bg-teal-100/60 before:absolute before:inset-y-0 before:left-0 before:w-1.5 before:bg-[image:var(--hatch-teal)]',
+        live && 'relative bg-teal-100/60 before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:w-1.5 before:bg-[image:var(--hatch-teal)]',
       )}
     >
       <button
         type="button"
         aria-expanded={open}
         onClick={onOpen}
-        className="hover:bg-accent/50 grid w-full grid-cols-[7.5rem_6rem_minmax(0,1fr)_auto] items-baseline gap-x-3 rounded-sm px-2 py-2 text-left"
+        className="hover:bg-accent/50 grid w-full focus-visible:relative focus-visible:z-10 grid-cols-[7.5rem_6rem_minmax(0,1fr)_auto] items-baseline gap-x-3 rounded-sm px-2 py-2 text-left"
       >
         <span className="truncate font-mono text-sm">{run.tag ?? '–'}</span>
         <span>{live ? <Badge tone="border-pen-green bg-pen-green text-on-ink font-bold">live</Badge> : <StateBadge run={run} />}</span>
