@@ -19,7 +19,6 @@ The inbox is the home page. It lists the user's active pull requests in two sect
 - Press `j` and `k` to move between rows, `Enter` to open the selected pull request.
 - Press `b`, or choose the button named `Notifications`, to open the notifications panel.
 - Choose the `history` link in the header, or open `/history`.
-- Press `t`, or choose `Switch to light mode` / `Switch to dark mode`, to change the theme.
 
 ## Driving it with drive.mjs
 

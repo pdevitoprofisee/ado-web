@@ -82,7 +82,7 @@ export default async ({ page, url, run, shot, note, expect }) => {
 - Put new drive scripts in `.cursor/skills/verify-ado-web/drives/`.
 - Use the handles in `features/`. Prefer `getByRole` with an accessible name, `data-pr-id`, and `data-repo-slug`. Do not use coordinates or tab order.
 - Wait for a named element, not for a fixed time. The inbox and the diff load in stages.
-- The app has keyboard commands (`j`, `k`, `Enter`, `?`, `t`, `b`). They do nothing while a text field has focus.
+- The app has keyboard commands (`j`, `k`, `Enter`, `?`, `b`). They do nothing while a text field has focus.
 
 ## Evidence
 

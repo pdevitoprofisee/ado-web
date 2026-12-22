@@ -88,9 +88,8 @@ const PRE =
  * Sonar's two `data-diff-type` values, and how each one is drawn.
  *
  * The labels are Sonar's own headings for these blocks, so a rule reads in-app
- * the way it reads on the rule page. **The label is not decoration.** `pen-green`
- * and `pen-red` are 4.01:1 and 4.65:1 on this sheet — fine for a stroke, and no
- * use at all to a reader who cannot tell the two hues apart, which is most of the
+ * the way it reads on the rule page. **The label is not decoration.** The
+ * pens are no use at all to a reader who cannot tell the two hues apart, which is most of the
  * point of a "do this, not this" pair. The word says which is which; the pen and
  * the glyph only make it quicker to see.
  *

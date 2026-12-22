@@ -6,7 +6,7 @@ speaks the same vocabulary.
 
 ## The idea
 
-Ink on paper. Light is a pen on warm stock; dark is chalk on a deep board.
+Chalk on a deep board.
 
 Prof's signature is not its palette — plenty of systems are navy and teal. It
 is **linework**: corners that don't agree with each other, 1.5px pen strokes,
@@ -32,21 +32,20 @@ you want a specific pen. Both are available as Tailwind utilities.
 | Token | Utility | Use |
 | --- | --- | --- |
 | `--paper-0` | `bg-paper-0`, `bg-background` | the app itself |
-| `--paper-1` | `bg-paper-1`, `bg-muted`, `bg-secondary` | sunken wells, table stripes, gutters |
-| `--paper-2` | `bg-paper-2`, `bg-card` | a raised card |
+| `--paper-1` | `bg-paper-1`, `bg-secondary` | sunken wells, table stripes, gutters |
+| `--paper-2` | `bg-paper-2`, `bg-card`, `bg-muted` | a raised card |
 | `--paper-3` | `bg-paper-3`, `bg-popover` | inputs, popovers — the brightest sheet |
 
-In dark these invert in *meaning*, not in name: `--paper-1` is deeper than the
-app (still "sunken"), `--paper-2` and `--paper-3` are lighter (still "raised").
-`--muted` is the one token re-pointed under `.dark`, from `--paper-1` to
-`--paper-2`, because a muted panel on a board reads as lifted rather than cut in.
+`--paper-1` is deeper than the app (still "sunken"), `--paper-2` and
+`--paper-3` are lighter (still "raised"). `--muted` points at `--paper-2`, not
+`--paper-1`, because a muted panel on a board reads as lifted rather than cut in.
 
-### Ink — one navy family
+### Ink — one chalk family
 
 | Token | Utility | Use |
 | --- | --- | --- |
 | `--ink-900` | `text-foreground`, `text-ink-900` | headings, body |
-| `--ink-700` | `text-ink`, `text-primary`, `border-ink` | **the brand navy** — every deliberate pen stroke, links, emphasis |
+| `--ink-700` | `text-ink`, `text-primary`, `border-ink` | every deliberate pen stroke, links, emphasis |
 | `--ink-500` | `text-muted-foreground`, `text-ink-500` | secondary text, captions |
 | `--ink-300` | `text-ink-300` | placeholders, disabled |
 | `--ink-150` | `text-ink-150`, `border-ink-150` | faint construction lines |
@@ -69,23 +68,19 @@ Tailwind's default palette; they are not in this system.
 | `pen-amber` | `pen-amber-tint` | waiting, caution, draft |
 | `pen-green` (= `teal-600`) | `pen-green-tint` | success, approval, addition |
 
-**A pen is not automatically a text colour.** Measured against `--paper-0`, the
-app's sheet: `pen-red` is 4.65:1, `pen-green` 4.01, `pen-amber` 3.39. Ink is
-7.91 and secondary ink (`text-muted-foreground`, `--ink-500`) 4.92. Every one of
-them clears the **3:1** a border, an icon or any other non-text mark owes; only
-red, ink and secondary ink clear the **4.5:1** a word owes. So:
+**A pen is not automatically a text colour.** Every pen clears the **4.5:1** a
+word owes against `--paper-0` (`pen-red` 6.25:1, `pen-amber` 8.23,
+`pen-green` 8.65), so this is a choice and not a limit: colour annotates a
+status, and the words carry it.
 
 - amber and green are for **strokes, washes and icons** — `border-pen-amber`,
   `bg-pen-green-tint`, a `<Check className="text-pen-green">`;
 - when the same status has to be a *word*, put the colour on the stroke or the
   wash and leave the type in ink. `pr-detail`'s draft chip is the pattern:
-  `border-pen-amber bg-pen-amber-tint text-ink`, which is 7.2:1 and still the
-  one amber thing on the row.
+  `border-pen-amber bg-pen-amber-tint text-ink`.
 
 A pen on its own tint is worse than on paper, not better — `pen-red` drops from
-4.65 to **4.08** on `pen-red-tint`. `ui/alert.tsx` accepts that for a whole
-surface you are meant to notice; a single must-read sentence should stay on
-paper. Recompute before assuming, and put the number in the comment.
+6.25 to **5.19** on `pen-red-tint`. Recompute before you add another pair.
 
 ### Lines — by intent, not by colour
 
@@ -192,34 +187,12 @@ so it follows the organic corners** instead of boxing them. Don't add
 `ring-*`/`outline-*` per component unless a control genuinely needs something
 different, and if you do, keep it teal.
 
-## Themes
+## One theme
 
-Light (paper) is the default. Dark (chalk on a board) lives behind `.dark` on
-`<html>` — the same class Tailwind's `dark:` variant is wired to. Prof's own
-source uses `[data-theme="dark"]`; this app keeps `.dark` so the variant keeps
-working.
-
-`src/lib/theme.ts` is who puts it there. It is a module-level store read through
-`useSyncExternalStore` — `useTheme()` to read, `toggleTheme()` to flip — and it
-follows the OS until someone presses the toggle, after which the choice is in
-`localStorage` under `ado-web.theme`. There is no third `system` value to cycle
-back to: following the OS is what an app does before it has been told anything.
-
-Three things hang off it:
-
-- `THEME_INIT_SCRIPT`, inlined in `__root.tsx`'s `<head>`. It restates those
-  four lines in ES5 because it has to run before the bundle exists — the class
-  must be on `<html>` before first paint, since here the theme *is* the
-  primitives. `<html>` carries `suppressHydrationWarning` for exactly that.
-- `color-scheme`, declared in both `:root` and `.dark`. It is the one thing the
-  tokens cannot reach: scrollbars, the caret, a `<select>`'s popup.
-- The visible control, in the inbox header, and the `t` key, bound in
-  `ShellCommands` so the diff has it too.
-
-Because the semantic layer is all indirection through the primitives, **you
-almost never need a `dark:` variant.** If you're writing one, first check
-whether the token you want already re-resolves. Reach for `dark:` only when the
-*design* differs between themes, not when the colour does.
+The app is always dark. The values in `:root` are the only values, and `:root`
+declares `color-scheme: dark` for what the tokens cannot reach: scrollbars, the
+caret, a `<select>`'s popup. There is no `.dark` class, so don't write `dark:`
+variants.
 
 ## Diffs
 
@@ -234,21 +207,16 @@ inside an added row and red inside a removed one without knowing which it's in.
 of row polarity.
 
 A word tint is a background with code on it. If you retune one, check it against
-the *palest* token the syntax themes emit — vitesse's comment grey, `#A0ADA0`
-light and `#758575` dark — and not against body ink. The first pair were the
-pens two steps stronger (`--teal-300` and a matching salmon), which put a
-changed comment at 1.23:1 and made it unreadable; the pair in `styles.css` today
-sit about a third of the way from the row tint toward the pen instead.
+the *palest* token the syntax theme emits — vitesse's comment grey, `#758575` —
+and not against body ink. Tints two steps stronger (`--teal-300` and a matching
+salmon) put a changed comment at 1.21:1; the pair in `styles.css` holds
+2.09–2.55:1.
 
-Syntax highlighting is the `vitesse-light` / `vitesse-dark` pair
-(`THEME_NAMES` in `src/lib/highlight/bundle.ts`), chosen for warmth against
-`--paper-0` and for a board that isn't pure black. The theme is a **parameter**
-of `highlight(path, lines, theme)`, not a second colour on every token: a token
-carries one resolved hex, so the sheet you are not reading on costs nothing and
-switching re-tokenises instead of recolouring. `PLAIN_COLOR` in
-`highlight/plain.ts` holds both foregrounds and each must equal its theme's
-resolved foreground; `tokenise.test.ts` asserts both. Note dark's is
-`#dbd7caee` — eight digits, Shiki's own alpha byte, and legal in CSS.
+Syntax highlighting is `vitesse-dark` (`THEME_NAME` in
+`src/lib/highlight/bundle.ts`), chosen for warmth and for a board that isn't
+pure black. `PLAIN_COLOR` in `highlight/plain.ts` holds its foreground, which
+must equal the theme's resolved one; `tokenise.test.ts` asserts it. It has eight
+digits, Shiki's own alpha byte, and that is legal in CSS.
 
 ## House style for the code
 

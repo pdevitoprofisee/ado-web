@@ -230,8 +230,7 @@ export function Composer({
     // a `bg-card` thread reads as somewhere to type rather than as another panel.
     // `rounded-lg`, not `input.tsx`'s `rounded-sm`, because it is panel-sized —
     // and not bare `rounded`, which is the one step of the scale still mapped to a
-    // machine corner. The 1.5px pen matches every other bordered surface; `/60` on
-    // the line was tuned against a dark app and is nothing against warm paper.
+    // machine corner. The 1.5px pen matches every other bordered surface.
     // `relative` for the mention picker, which hangs off the bottom of this box:
     // anchoring it to the caret would mean measuring a textarea's text, and the
     // list ends up two lines under the caret either way.
@@ -320,13 +319,8 @@ export function Composer({
       {error === null ? null : (
         // Above the buttons rather than replacing them: the text is still there
         // and pressing the same button again is the retry.
-        // The pen and nothing else. A `bg-pen-red-tint` wash under it was the
-        // obvious Prof move and it is the wrong one here: `--pen-red` measures
-        // 5.01:1 on this box's white sheet and 4.08:1 on its own tint, so adding
-        // the wash would take the one sentence in this component that has to be
-        // read from clearing AA to failing it. The wash earns its place on `Alert`,
-        // which is a whole surface you are meant to notice; this is a line of type
-        // eight pixels under the button that caused it.
+        // No `bg-pen-red-tint` wash: that is for `Alert`, a whole surface you are
+        // meant to notice. This is one line of type under the button that caused it.
         <p role="alert" className="text-destructive border-border border-t px-2 py-1.5 text-xs">
           {error}
         </p>

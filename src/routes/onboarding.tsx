@@ -48,12 +48,11 @@ function Onboarding() {
             Nudged down to sit on the heading's cap height, not its line box. */}
         {/* The mark is a raster, so it cannot follow the tokens: its navy dots
             measure 1.84:1 on the dark board and three quarters of it disappears.
-            `brightness-0` then `invert` redraws the whole mark in white — chalk,
-            which is what dark mode is here. It costs the teal dot its accent
-            colour; a light plate behind the mark would keep it, but no `--paper-*`
-            token stays light under `.dark` and the component layer holds no
-            literal hex. */}
-        <img src={logo} alt="" className="mt-1 size-9 shrink-0 dark:brightness-0 dark:invert" />
+            `brightness-0` then `invert` redraws the whole mark in white, as
+            chalk. It costs the teal dot its accent colour; a light plate behind
+            the mark would keep it, but no `--paper-*` token is light and the
+            component layer holds no literal hex. */}
+        <img src={logo} alt="" className="mt-1 size-9 shrink-0 brightness-0 invert" />
         <div className="flex flex-col">
           <h1 className="text-2xl font-semibold tracking-tight">
             {/* `inline-block` so the drawn underline measures the word rather

@@ -18,20 +18,11 @@ export default async ({ page, url, run, shot, note, expect }) => {
   expect(!page.url().includes('?'), 'the defaults are not in the URL')
   expect((await page.getByRole('button', { name: /^(approve|reject)\b/i }).count()) === 0, 'no approval control')
 
-  const dark = () => page.evaluate(() => document.documentElement.classList.contains('dark'))
   for (const [width, height] of [[1440, 900], [800, 900]]) {
     await page.setViewportSize({ width, height })
-    for (const theme of ['light', 'dark']) {
-      if ((await dark()) !== (theme === 'dark')) await page.getByRole('heading', { name: 'Deploys', level: 1 }).press('t')
-      // The theme fades in. The dev tools keep one animation running for ever.
-      await page.waitForFunction(() =>
-        document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity),
-      )
-      await shot(`${theme}-${width}`)
-    }
+    await shot(`width-${width}`)
   }
   await page.setViewportSize({ width: 1440, height: 900 })
-  if (await dark()) await page.locator('body').press('t')
 
   const confirmations = async (scope, name, label) => {
     const button = scope.getByRole('button', { name, exact: true }).first()

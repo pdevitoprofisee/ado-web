@@ -125,10 +125,6 @@ function Chip({ children, tone }: { children: ReactNode; tone?: 'amber' }) {
       className={cn(
         'annotation ml-1.5 rounded-sm border-[1.5px] px-1',
         // The pen and the wash carry "draft"; the word itself stays in ink.
-        // `--pen-amber` is #b07c1f, which measures 3.09:1 on its own tint — fine
-        // for a 1.5px stroke, which only owes 3:1 as a non-text mark, and not
-        // fine for the type inside it. Ink on the amber wash is 7.2:1 and the
-        // chip still reads as the one amber thing on the row.
         tone === 'amber' ? 'border-pen-amber bg-pen-amber-tint text-ink' : 'border-ink-150',
       )}
     >
@@ -1750,9 +1746,8 @@ function TabStrip({
  * new one: the pen lifts and draws again under the new label rather than sliding
  * across the gap, and a fresh element is also what restarts the animation.
  *
- * The `d` and the 160×8 box are `--stroke-underline-teal`'s, so light and dark
- * still meet at the same curve; `--teal-500` is the one thing that differs
- * between them and CSS already answers that.
+ * The `d` and the 160×8 box are `--stroke-underline-teal`'s, so both draw the
+ * same curve.
  */
 function TabInk() {
   return (
@@ -1773,7 +1768,7 @@ function TabInk() {
         // in an SVG presentation attribute is not resolved by any browser — and
         // an unresolvable `stroke` is `none`, so the first cut of this drew a
         // perfect invisible line. The stylesheet is where `--teal-500` can be
-        // read anyway, and it is where the theme rebinds it.
+        // read anyway.
         strokeWidth={2.2}
         strokeLinecap="round"
       />

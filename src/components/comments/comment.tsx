@@ -246,9 +246,9 @@ export function CommentView({
             wash this system already uses for "yours / the one you are on" against
             the sunken sheet everybody else gets.
 
-            `bg-paper-1` and not `bg-muted`, which is the one semantic token
-            `.dark` re-points to `--paper-2` — sunken has to stay sunken in both
-            themes, the same rule `shell()` follows a file over. */}
+            `bg-paper-1` and not `bg-muted`, which points at `--paper-2` —
+            sunken has to stay sunken, the same rule `shell()` follows a file
+            over. */}
         <div className={cn('rounded-lg px-2 py-1', mine ? 'bg-accent' : 'bg-paper-1')}>
           {comment.content === null ? (
             <Tombstone comment={comment} />

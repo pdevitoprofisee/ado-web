@@ -186,7 +186,7 @@ browsing stays in the fog.
 
 ### Standing assumptions
 
-Stated so they aren't silent. Dark theme default, light available, compact density.
+Stated so they aren't silent. Dark only, compact density.
 Edit and delete are limited to your own comments. Failures degrade inline — a PR
 whose checks won't load still reviews — with a global banner when ADO is throttling.
 No PAT scope introspection beyond a "test connection" check at setup.

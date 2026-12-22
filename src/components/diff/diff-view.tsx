@@ -207,11 +207,9 @@ function Gutter({ line, className }: { line: number | null; className?: string }
       aria-hidden
       className={cn(
         // Secondary ink, not `--ink-300`: placeholder ink on the sunken gutter
-        // measures 2.1:1, and a line number you have to hunt for is the one
-        // thing in a gutter that has a job. `--ink-500` clears 4.5:1 there and
-        // still sits behind the code beside it — 4.6 against the code's 9.9 on
-        // paper, 7.2 against 12.3 in chalk. Both numbers move with the theme;
-        // the ordering, which is the part that matters, does not.
+        // measures 3:1, and a line number you have to hunt for is the one thing
+        // in a gutter that has a job. `--ink-500` clears 4.5:1 there and still
+        // sits behind the code beside it.
         'text-ink-500 w-12 shrink-0 grow-0 basis-12 pr-2 text-right tabular-nums select-none',
         className,
       )}
@@ -354,9 +352,7 @@ function Cell({
         line === null
           ? // Not a gap and not a zero-height row: side-by-side needs a blank
             // of the same height opposite an unmatched line, or the two columns
-            // stop lining up from that point down. Full-strength `bg-muted`
-            // rather than the fraction this used to carry, which was legible
-            // against a dark app and is nothing at all against paper.
+            // stop lining up from that point down. Full-strength `bg-muted`.
             //
             // A `hatch-cross` void is the more Prof answer and was tried: in
             // split every changed line has a blank opposite it, so half the
