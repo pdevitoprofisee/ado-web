@@ -226,12 +226,21 @@ describe('the sidebar', () => {
     expect(crumbs.getByText('%E9')).toHaveAttribute('aria-current', 'page')
   })
 
-  it('shows no count when every notification is read', async () => {
-    vi.mocked(notificationsQuery).mockResolvedValue({ items: [], unread: 0, updates: [] })
-    render()
+  it('does not name an unknown address after the inbox', async () => {
+    render({ at: '/nowhere' })
     await sidebar()
 
-    expect(await screen.findByRole('button', { name: 'Notifications' })).toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).toHaveTextContent('Not found')
+  })
+
+  it('shows no count when every notification is read', async () => {
+    vi.mocked(notificationsQuery).mockResolvedValue({ items: [], unread: 0, updates: [] })
+    const { client } = render()
+    await sidebar()
+    await waitFor(() => expect(client.isFetching()).toBe(0))
+
+    expect(notificationsQuery).toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Notifications' })).toBeInTheDocument()
   })
 
   it('does not present an old state as the current one after a failed read', async () => {

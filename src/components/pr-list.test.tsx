@@ -1352,6 +1352,29 @@ describe('useInboxSelection', () => {
     })
   })
 
+  it('opens the selected row on Enter after the row lost the focus', async () => {
+    const user = userEvent.setup()
+    const { router } = render(<Inbox assigned={[row({ id: 3302 })]} mine={[]} />)
+
+    await user.keyboard('j')
+    ;(document.activeElement as HTMLElement).blur()
+    await user.keyboard('{Enter}')
+
+    await waitFor(() => expect(router.history.location.pathname).toMatch(/\/3302$/))
+  })
+
+  it('brings the focus back to the selected row at the end of the list', async () => {
+    const user = userEvent.setup()
+    render(<Inbox assigned={[row({ id: 3302 })]} mine={[]} />)
+
+    await user.keyboard('j')
+    const link = document.activeElement as HTMLElement
+    link.blur()
+    await user.keyboard('j')
+
+    expect(document.activeElement).toBe(link)
+  })
+
   it('opens an unaddressable row in Azure DevOps on Enter, as clicking it would', async () => {
     const opened: Array<string | null> = []
     const onClick = (event: MouseEvent) => {

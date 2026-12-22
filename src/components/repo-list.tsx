@@ -203,7 +203,10 @@ export function useRepoSelection(entries: readonly RepositoryEntry[]): string | 
       setSelected((step > 0 ? rows[0] : rows[rows.length - 1]).slug)
       return
     }
-    setSelected(rows[Math.min(Math.max(at + step, 0), rows.length - 1)].slug)
+    const next = rows[Math.min(Math.max(at + step, 0), rows.length - 1)].slug
+    // At the end of the list the selection does not change, so nothing else brings the focus back.
+    if (next === selected) linkOf(next)?.focus()
+    setSelected(next)
   }
 
   useCommand('nav.next', () => move(1))

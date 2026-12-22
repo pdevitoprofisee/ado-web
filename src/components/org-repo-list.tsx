@@ -217,7 +217,10 @@ function useOrgRepoSelection(rows: readonly RepositoryRow[]): string | null {
       setSelected(repoKey(step > 0 ? rows[0] : rows[rows.length - 1]))
       return
     }
-    setSelected(repoKey(rows[Math.min(Math.max(at + step, 0), rows.length - 1)]))
+    const next = repoKey(rows[Math.min(Math.max(at + step, 0), rows.length - 1)])
+    // At the end of the list the selection does not change, so nothing else brings the focus back.
+    if (next === selected) linkOf(next)?.focus()
+    setSelected(next)
   }
 
   useCommand('nav.next', () => move(1))

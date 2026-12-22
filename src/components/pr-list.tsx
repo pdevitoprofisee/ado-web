@@ -1119,7 +1119,10 @@ export function useInboxSelection(rows: readonly PullRequestRow[]): number | nul
       setSelected((step > 0 ? rows[0] : rows[rows.length - 1]).id)
       return
     }
-    setSelected(rows[Math.min(Math.max(at + step, 0), rows.length - 1)].id)
+    const next = rows[Math.min(Math.max(at + step, 0), rows.length - 1)].id
+    // At the end of the list the selection does not change, so nothing else brings the focus back.
+    if (next === selected) linkOf(next)?.focus()
+    setSelected(next)
   }
 
   useCommand('nav.next', () => move(1))
