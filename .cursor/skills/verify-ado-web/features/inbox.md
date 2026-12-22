@@ -17,8 +17,8 @@ The inbox is the home page. It lists the user's active pull requests in two sect
 
 - Open `/`.
 - Press `j` and `k` to move between rows, `Enter` to open the selected pull request.
-- Press `b`, or choose the button named `Notifications`, to open the notifications panel.
-- Choose the `history` link in the header, or open `/history`.
+- Press `b`, or choose `Notifications` in the sidebar, to open the notifications panel.
+- Choose `History` in the sidebar, or open `/history`.
 
 ## Driving it with drive.mjs
 
@@ -34,7 +34,7 @@ Preconditions:
 - **Refresh.** Click `Refresh`. The label reads `Refreshing…`, then `Refresh`. `server-fns.jsonl` shows a new `inboxQuery` call.
 - **Keyboard open.** Press `j`, then `Enter`. The URL becomes the pull request route of the selected row.
 - **Notifications.** Press `b`, or choose the button named `Notifications` (`Notifications, <n> unread` when there are unread items). A dialog titled `Notifications` opens, with the toggle `Mute notification sounds`. Close it with the button `Close notifications`.
-- **History.** Click the `history` link. The heading reads `History`, and one section titled `Closed` lists the closed pull requests. It has a `Refresh` button and no poll.
+- **History.** Click the `History` link. The heading reads `History`, and one section titled `Closed` lists the closed pull requests. It has a `Refresh` button and no poll.
 - **Not connected.** Launch with `--fresh-credentials` and open `/`. An alert titled `Not connected yet` links to `connections`.
 
 ## Gotchas
