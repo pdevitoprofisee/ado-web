@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as DeploysRouteImport } from './routes/deploys'
 import { Route as HistoryRouteImport } from './routes/history'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as OrgReposRouteImport } from './routes/org-repos'
@@ -22,6 +23,11 @@ import { Route as ReposRepoCommitShaRouteImport } from './routes/repos_.$repo_.c
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DeploysRoute = DeploysRouteImport.update({
+  id: '/deploys',
+  path: '/deploys',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HistoryRoute = HistoryRouteImport.update({
@@ -68,6 +74,7 @@ const ReposRepoCommitShaRoute = ReposRepoCommitShaRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/deploys': typeof DeploysRoute
   '/history': typeof HistoryRoute
   '/onboarding': typeof OnboardingRoute
   '/org-repos': typeof OrgReposRoute
@@ -79,6 +86,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/deploys': typeof DeploysRoute
   '/history': typeof HistoryRoute
   '/onboarding': typeof OnboardingRoute
   '/org-repos': typeof OrgReposRoute
@@ -91,6 +99,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/deploys': typeof DeploysRoute
   '/history': typeof HistoryRoute
   '/onboarding': typeof OnboardingRoute
   '/org-repos': typeof OrgReposRoute
@@ -104,6 +113,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/deploys'
     | '/history'
     | '/onboarding'
     | '/org-repos'
@@ -115,6 +125,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/deploys'
     | '/history'
     | '/onboarding'
     | '/org-repos'
@@ -126,6 +137,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/deploys'
     | '/history'
     | '/onboarding'
     | '/org-repos'
@@ -138,6 +150,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  DeploysRoute: typeof DeploysRoute
   HistoryRoute: typeof HistoryRoute
   OnboardingRoute: typeof OnboardingRoute
   OrgReposRoute: typeof OrgReposRoute
@@ -155,6 +168,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/deploys': {
+      id: '/deploys'
+      path: '/deploys'
+      fullPath: '/deploys'
+      preLoaderRoute: typeof DeploysRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/history': {
@@ -218,6 +238,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  DeploysRoute: DeploysRoute,
   HistoryRoute: HistoryRoute,
   OnboardingRoute: OnboardingRoute,
   OrgReposRoute: OrgReposRoute,

@@ -37,3 +37,4 @@ Each feature file starts with an H1 title and one paragraph about the user-visib
 - [Pull request review](./pull-request-review.md): the diff, the file tree, viewed marks, find, checks, Sonar, and the write controls.
 - [Connections](./connections.md): the onboarding page that tests and saves the ADO and Sonar tokens.
 - [Org repositories](./org-repositories.md): the searchable list of every repository in the ADO organization.
+- [Deploys](./deploys.md): the `formation-deploy` environments, their runs, and the retry, cancel and run confirmations. Proven by `drives/deploys.mjs`.
