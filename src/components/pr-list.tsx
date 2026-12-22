@@ -822,9 +822,8 @@ function Row({
   const identifier = (
     <span className="text-muted-foreground w-14 shrink-0 text-right font-mono text-xs tabular-nums">
       {/* Inline in the id's own right-aligned box, which a five-digit id leaves
-          20px of, so no row grows and nothing beside it moves. teal-600 because a
-          mark owes 3:1: 4.01 on paper, 3.62 on a selected row's teal-100, 5.94 or
-          better in dark. Hidden because the row's description says how many. */}
+          20px of, so no row grows and nothing beside it moves. Hidden because the
+          row's description says how many. */}
       {recent.unseen === null ? null : (
         <span
           aria-hidden
@@ -863,7 +862,7 @@ function Row({
   // a history page is the one place someone asks for it.
   //
   // The widest new age, "NEW 11mo", is 55px of the column's 64. Ink and not
-  // teal: it is a word, and teal-600 is 4.01:1 on paper where a word owes 4.5.
+  // teal, because it is a word.
   const when = (
     <span
       className={cn(

@@ -207,9 +207,9 @@ function Gutter({ line, className }: { line: number | null; className?: string }
       aria-hidden
       className={cn(
         // Secondary ink, not `--ink-300`: placeholder ink on the sunken gutter
-        // measures 2.1:1, and a line number you have to hunt for is the one
-        // thing in a gutter that has a job. `--ink-500` clears 4.5:1 there and
-        // still sits behind the code beside it — 7.2 against the code's 12.3.
+        // measures 3:1, and a line number you have to hunt for is the one thing
+        // in a gutter that has a job. `--ink-500` clears 4.5:1 there and still
+        // sits behind the code beside it.
         'text-ink-500 w-12 shrink-0 grow-0 basis-12 pr-2 text-right tabular-nums select-none',
         className,
       )}

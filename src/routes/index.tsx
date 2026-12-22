@@ -367,10 +367,6 @@ function Home() {
               `pen-green` and not `ink`, matching the favicon so the tab and the
               header are one mark; and not `teal-500`, which is the colour of the
               underline beside it and would have made the lockup a single hue.
-              teal-500 is 2.83:1 on paper-0, and a mark owes 3:1 — pen-green is
-              4.01:1 and clears. The two greens sitting a step apart is the cost
-              of that; if it ever reads as two attempts at one colour, the fix is
-              to bring the underline down to pen-green, not to bring the mark up.
               */}
           <HugeiconsIcon
             icon={BoardMathIcon}

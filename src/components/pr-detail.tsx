@@ -125,10 +125,6 @@ function Chip({ children, tone }: { children: ReactNode; tone?: 'amber' }) {
       className={cn(
         'annotation ml-1.5 rounded-sm border-[1.5px] px-1',
         // The pen and the wash carry "draft"; the word itself stays in ink.
-        // `--pen-amber` is #b07c1f, which measures 3.09:1 on its own tint — fine
-        // for a 1.5px stroke, which only owes 3:1 as a non-text mark, and not
-        // fine for the type inside it. Ink on the amber wash is 7.2:1 and the
-        // chip still reads as the one amber thing on the row.
         tone === 'amber' ? 'border-pen-amber bg-pen-amber-tint text-ink' : 'border-ink-150',
       )}
     >

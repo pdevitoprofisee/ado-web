@@ -44,9 +44,7 @@ import type {
  *
  * Not `Failed`: the findings this is about are on the screen, and putting them
  * behind a red alert says the opposite. **The words are in ink and only the mark
- * is amber**, because `--pen-amber` is 3.39:1 on this paper — enough for a stroke
- * or a glyph, and short of the 4.5:1 a sentence needs. Colour is the annotation
- * here, never the message.
+ * is amber**: colour is the annotation here, never the message.
  */
 function Short({ children }: { children: ReactNode }) {
   return (
@@ -143,14 +141,8 @@ export function scrollToFinding(jump: SonarJump): void {
  * worst impact among its findings, computed where the grouping happens.
  *
  * **Three bands for five severities, and the alpha is gone from the strokes.**
- * Prof has five pens and a five-step scale is what they look like they are for,
- * but only three of them can carry 11px type on paper: `--pen-red` measures
- * 4.65:1 on the app's sheet, ink 7.9 and secondary ink 4.9, while `--pen-amber`
- * manages 3.39 and `--pen-green` 4.01. Both clear the 3:1 a stroke or an icon
- * owes — `pr-detail` draws its status icons in exactly those two pens — and
- * neither clears the 4.5 a word owes. Buying a fourth step by making "medium"
- * unreadable is not a scale, it is a decoration, and the chip prints the severity
- * as a word anyway: "blocker" and "high" do not need different colours to be
+ * Five colours would be decoration, because the chip prints the severity as a
+ * word anyway: "blocker" and "high" do not need different colours to be
  * told apart, they need to both be red.
  */
 const SEVERITY_TONE: Record<SonarSeverity, string> = {
@@ -204,11 +196,8 @@ function GateSummary({ gate }: { gate: QualityGate }) {
     // passing gate stays a bare line of text and takes no room, which is the whole
     // reason the passing conditions are not rendered either.
     //
-    // No `bg-pen-red-tint` wash under it, tempting as it is. `--pen-red` measures
-    // 4.65:1 on this sheet and 4.08 on its own tint, and the failing rows below
-    // print their actual values in that pen — the wash would take the numbers the
-    // gate exists to show from clearing AA to failing it. The hatch does the
-    // shouting; the pen stays readable.
+    // No `bg-pen-red-tint` wash under it: the failing rows below print their
+    // values in the red pen, which reads better on the plain sheet.
     //
     // `.sketch-underline` under the verdict word was the other candidate and is
     // one mark too many: the bar already says "look here", and an 8px underline

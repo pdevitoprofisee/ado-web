@@ -16,8 +16,7 @@ import type { NotificationKind } from '@/server/notifications'
 // touches the audio context, so a muted session never constructs an oscillator,
 // never resumes a suspended context, and never asks the browser for permission to
 // make a noise. The mute is a module store on `localStorage` rather than a context
-// provider: its consumers sit in unrelated trees, and a test cannot forget to
-// render a module.
+// provider, because `play` reads it outside React.
 //
 // **Nothing plays before a gesture.** An `AudioContext` created without one is
 // born suspended, and resuming it uninvited is what browsers exist to prevent, so

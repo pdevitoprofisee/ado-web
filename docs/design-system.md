@@ -32,8 +32,8 @@ you want a specific pen. Both are available as Tailwind utilities.
 | Token | Utility | Use |
 | --- | --- | --- |
 | `--paper-0` | `bg-paper-0`, `bg-background` | the app itself |
-| `--paper-1` | `bg-paper-1`, `bg-muted`, `bg-secondary` | sunken wells, table stripes, gutters |
-| `--paper-2` | `bg-paper-2`, `bg-card` | a raised card |
+| `--paper-1` | `bg-paper-1`, `bg-secondary` | sunken wells, table stripes, gutters |
+| `--paper-2` | `bg-paper-2`, `bg-card`, `bg-muted` | a raised card |
 | `--paper-3` | `bg-paper-3`, `bg-popover` | inputs, popovers — the brightest sheet |
 
 `--paper-1` is deeper than the app (still "sunken"), `--paper-2` and
@@ -68,23 +68,19 @@ Tailwind's default palette; they are not in this system.
 | `pen-amber` | `pen-amber-tint` | waiting, caution, draft |
 | `pen-green` (= `teal-600`) | `pen-green-tint` | success, approval, addition |
 
-**A pen is not automatically a text colour.** Measured against `--paper-0`, the
-app's sheet: `pen-red` is 4.65:1, `pen-green` 4.01, `pen-amber` 3.39. Ink is
-7.91 and secondary ink (`text-muted-foreground`, `--ink-500`) 4.92. Every one of
-them clears the **3:1** a border, an icon or any other non-text mark owes; only
-red, ink and secondary ink clear the **4.5:1** a word owes. So:
+**A pen is not automatically a text colour.** Every pen clears the **4.5:1** a
+word owes against `--paper-0` (`pen-red` 6.25:1, `pen-amber` 8.23,
+`pen-green` 8.65), so this is a choice and not a limit: colour annotates a
+status, and the words carry it.
 
 - amber and green are for **strokes, washes and icons** — `border-pen-amber`,
   `bg-pen-green-tint`, a `<Check className="text-pen-green">`;
 - when the same status has to be a *word*, put the colour on the stroke or the
   wash and leave the type in ink. `pr-detail`'s draft chip is the pattern:
-  `border-pen-amber bg-pen-amber-tint text-ink`, which is 7.2:1 and still the
-  one amber thing on the row.
+  `border-pen-amber bg-pen-amber-tint text-ink`.
 
 A pen on its own tint is worse than on paper, not better — `pen-red` drops from
-4.65 to **4.08** on `pen-red-tint`. `ui/alert.tsx` accepts that for a whole
-surface you are meant to notice; a single must-read sentence should stay on
-paper. Recompute before assuming, and put the number in the comment.
+6.25 to **5.19** on `pen-red-tint`. Recompute before you add another pair.
 
 ### Lines — by intent, not by colour
 
