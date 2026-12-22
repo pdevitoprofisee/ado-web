@@ -12,7 +12,7 @@ const DOT: Record<Tone, string> = {
 
 const GLYPH: Record<Tone, string> = { ok: '✓', busy: '◐', bad: '✕', wait: '!', idle: '–' }
 
-/** Only red is readable enough for a word, so the other states keep their words in ink. */
+/** The mark carries the color of a state. Only a failure colors its words too. */
 export const toneText = (tone: Tone) => (tone === 'bad' ? 'text-pen-red' : 'text-ink')
 
 /** Only beside the words for the state. */
