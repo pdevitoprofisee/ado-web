@@ -52,12 +52,21 @@ Get-ChildItem (Join-Path $repo 'node_modules\.pnpm') -Directory -Filter '@napi-r
 $dataJson = ConvertTo-Json $data
 $logJson = ConvertTo-Json (Join-Path $root 'ado-web.log')
 Set-Content -Path $launcher -Encoding utf8 -Value @"
-import { createWriteStream } from 'node:fs'
+import { appendFileSync, createWriteStream } from 'node:fs'
 
 const log = createWriteStream($logJson, { flags: 'w' })
 for (const stream of [process.stdout, process.stderr]) {
   stream.write = (chunk, ...rest) => log.write(chunk, ...rest)
 }
+// Node prints a fatal error straight to the console, past the redirect above,
+// and the process is gone before the stream would flush.
+process.on('uncaughtException', (error) => {
+  appendFileSync($logJson, String(error?.stack ?? error) + '\n')
+  process.exit(1)
+})
+// srvx swallows a listen error such as a busy port, and node then exits 0
+// without a word. Without this line that failure leaves an empty log.
+process.on('exit', (code) => appendFileSync($logJson, 'ado-web exited with code ' + code + '\n'))
 
 process.env.HOST = '127.0.0.1'
 process.env.PORT = '$port'
@@ -78,7 +87,9 @@ $trigger = New-ScheduledTaskTrigger -AtLogOn -User $user
 $watchdog = New-ScheduledTaskTrigger -Once -At (Get-Date) `
   -RepetitionInterval (New-TimeSpan -Minutes 5)
 $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
-$settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) `
+# Priority 4 is normal. The default, 7, also lowers I/O and memory priority, so
+# Windows pages an idle app out and every request after that crawls.
+$settings = New-ScheduledTaskSettingsSet -Priority 4 -ExecutionTimeLimit ([TimeSpan]::Zero) `
   -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1) `
   -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable
 Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger, $watchdog `
@@ -91,6 +102,12 @@ for ($i = 0; $i -lt 30; $i++) {
     Write-Host "ado-web is running at http://adoweb.localhost:$port"
     exit 0
   } catch {
+    # A start can still find the port held after the old node is gone, and
+    # then exits at once (see the launcher). Start it again rather than leave
+    # the app down until the watchdog.
+    if ((Get-ScheduledTask -TaskName $taskName).State -eq 'Ready') {
+      Start-ScheduledTask -TaskName $taskName
+    }
     Start-Sleep -Seconds 1
   }
 }
