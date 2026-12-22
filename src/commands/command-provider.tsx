@@ -7,9 +7,13 @@ import { isTextEntry } from './text-entry'
 import type { RefObject } from 'react'
 import type { CommandId } from './registry'
 
-// One keydown listener for the whole app. Surfaces don't add their own — they
+// One keydown listener for every bare key. Surfaces don't add their own — they
 // say which registry command they implement and get called when its key is
 // pressed, so every shortcut is discoverable from ./registry.ts.
+
+/** Enter on a focused link or button belongs to that control, not to a command. */
+const activatesControl = (event: KeyboardEvent) =>
+  event.key === 'Enter' && event.target instanceof Element && event.target.closest('a[href], button, summary') !== null
 
 type HandlerRef = RefObject<() => void>
 type Bind = (id: CommandId, handler: HandlerRef) => () => void
@@ -82,7 +86,7 @@ export function CommandProvider({ children }: { children: React.ReactNode }) {
       // the OS; Shift is allowed because `?` needs it.
       if (event.ctrlKey || event.metaKey || event.altKey) return
       if (event.isComposing) return
-      if (isTextEntry(event.target)) return
+      if (isTextEntry(event.target) || activatesControl(event)) return
 
       const command = COMMANDS.find((entry) => entry.key === event.key)
       if (!command) return

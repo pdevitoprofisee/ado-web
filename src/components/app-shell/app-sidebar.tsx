@@ -110,7 +110,8 @@ function Group({ label, open, children }: { label: string; open: boolean; childr
 function DeploysItem({ open, active }: { open: boolean; active: boolean }) {
   const { deployments, disconnected, error } = useDeploys()
   const env = disconnected ? undefined : deployments?.environments.find((e) => e.name === 'Prod')
-  const status = env && deployments ? statusOf(env, deployments.runs) : null
+  const last = env && deployments ? statusOf(env, deployments.runs) : null
+  const status = last && error ? ({ ...last, tone: 'idle', label: 'Last read failed', detail: error } as const) : last
   const unread = error ? 'State unknown' : 'Reading…'
 
   return (

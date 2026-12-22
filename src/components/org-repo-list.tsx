@@ -203,10 +203,9 @@ function Row({ row, isSelected }: { row: RepositoryRow; isSelected: boolean }) {
  * Keyboard selection over whatever the search has left, keyed by
  * `project/name`.
  *
- * `nav.open` opens the tab itself rather than letting the focused anchor do it:
- * the command layer calls `preventDefault()` on every key it handles, so the
- * anchor's own Enter never fires. `noreferrer` is passed for the same reason it is
- * on the row — `window.open` without it hands the ADO tab a `window.opener`.
+ * A focused row opens through its own link. `nav.open` is for a selected row that
+ * lost the focus. `noreferrer` is passed for the same reason it is on the row —
+ * `window.open` without it hands the ADO tab a `window.opener`.
  */
 function useOrgRepoSelection(rows: readonly RepositoryRow[]): string | null {
   const [selected, setSelected] = useState<string | null>(null)

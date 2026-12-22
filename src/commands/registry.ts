@@ -1,4 +1,4 @@
-// Every keyboard shortcut in the app, declared once. The `?` sheet is rendered
+// Every bare-key shortcut in the app, declared once. The `?` sheet is rendered
 // from this array, so a new binding costs one entry here and nothing else.
 //
 // Handlers deliberately live elsewhere. `j` means "next inbox row" on the inbox

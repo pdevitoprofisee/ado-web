@@ -7,6 +7,9 @@ import { Outlet, RouterProvider, createMemoryHistory, createRootRoute, createRou
 import { AppShell } from './app-shell'
 import { CommandProvider } from '@/commands/command-provider'
 import { ProdPanel } from '@/components/deploys/prod-panel'
+import { useDeploys } from '@/components/deploys/use-deploys'
+import { useInboxSelection } from '@/components/pr-list'
+import { DEPLOYS_KEY } from '@/components/deploys/action-button'
 import { environmentsOf, toRun } from '@/lib/deploys'
 import { INBOX_KEY } from '@/lib/inbox-cache'
 import { deploysQuery } from '@/server/deploys-fn'
@@ -46,6 +49,16 @@ const inbox = {
   },
 }
 
+function InboxPage() {
+  useInboxSelection([])
+  return <ProdPanel />
+}
+
+function DeploysPage() {
+  useDeploys('page')
+  return <p>page /deploys</p>
+}
+
 function render({ at = '/', cached = true } = {}) {
   const root = createRootRoute({
     component: () => (
@@ -58,10 +71,11 @@ function render({ at = '/', cached = true } = {}) {
     createRoute({ getParentRoute: () => root, path, component })
   const router = createRouter({
     routeTree: root.addChildren([
-      page('/', () => <><ProdPanel /></>),
-      page('/deploys'),
+      page('/', InboxPage),
+      page('/deploys', DeploysPage),
       page('/history'),
       page('/repos'),
+      page('/repos/$repo'),
       page('/org-repos'),
       page('/onboarding'),
       page('/pr/$projectId/$repositoryId/$prId'),
@@ -79,11 +93,11 @@ function render({ at = '/', cached = true } = {}) {
     </QueryClientProvider>,
   )
 
-  return { router }
+  return { router, client }
 }
 
 const sidebar = async () => within(await screen.findByRole('navigation', { name: 'Main' }))
-const trigger = () => screen.getByRole('button', { name: 'Toggle the sidebar' })
+const trigger = () => screen.getByRole('button', { name: /^Toggle the sidebar/ })
 
 const windowWidth = (width: number) =>
   vi.stubGlobal('matchMedia', (media: string) => ({
@@ -185,6 +199,52 @@ describe('the sidebar', () => {
     expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).toHaveTextContent('Inbox#42')
   })
 
+  it('leaves Enter to the focused link or button on a page that opens rows with it', async () => {
+    const { router } = render()
+    const nav = await sidebar()
+    const collapse = await screen.findByRole('button', { name: 'Collapse the Prod panel' })
+
+    collapse.focus()
+    await userEvent.keyboard('{Enter}')
+    expect(screen.getByRole('button', { name: 'Expand the Prod panel' })).toBeInTheDocument()
+
+    trigger().focus()
+    await userEvent.keyboard('{Enter}')
+    expect(trigger()).toHaveAttribute('aria-expanded', 'false')
+
+    nav.getByRole('link', { name: 'History' }).focus()
+    await userEvent.keyboard('{Enter}')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/history'))
+  })
+
+  it('names the last part of the breadcrumb as the current page, also for a bad address', async () => {
+    render({ at: '/repos/%E9' })
+    await sidebar()
+    const crumbs = within(screen.getByRole('navigation', { name: 'Breadcrumb' }))
+
+    expect(crumbs.getByRole('link', { name: 'Your repositories' })).not.toHaveAttribute('aria-current')
+    expect(crumbs.getByText('%E9')).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('shows no count when every notification is read', async () => {
+    vi.mocked(notificationsQuery).mockResolvedValue({ items: [], unread: 0, updates: [] })
+    render()
+    await sidebar()
+
+    expect(await screen.findByRole('button', { name: 'Notifications' })).toBeInTheDocument()
+  })
+
+  it('does not present an old state as the current one after a failed read', async () => {
+    const { client } = render()
+    const nav = await sidebar()
+    await nav.findByRole('link', { name: /Prod.*Deploy failed/ })
+
+    deploys.mockResolvedValue({ connected: true, error: 'TF400813', deployments: null })
+    await act(() => client.refetchQueries({ queryKey: DEPLOYS_KEY }))
+
+    expect(await nav.findByRole('link', { name: /Prod.*Last read failed/ })).toBeInTheDocument()
+  })
+
   it('shows the state of Prod', async () => {
     render()
     const nav = await sidebar()
@@ -231,6 +291,8 @@ describe('the sidebar', () => {
     await screen.findByRole('navigation', { name: 'Breadcrumb' })
     expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
 
+    await waitFor(() => expect(trigger()).toHaveAccessibleName('Toggle the sidebar, 2 unread notifications'))
+
     await userEvent.click(trigger())
     const sheet = within(await screen.findByRole('dialog', { name: 'Navigation' }))
     await userEvent.click(sheet.getByRole('link', { name: 'History' }))
@@ -265,5 +327,36 @@ describe('the sidebar', () => {
 
     await act(() => vi.advanceTimersByTimeAsync(60_000))
     expect(deploys).toHaveBeenCalledTimes(3)
+
+    await user.click(nav.getByRole('link', { name: /^Deploys/ }))
+    await screen.findByText('page /deploys')
+    await waitFor(() => expect(deploys).toHaveBeenCalledTimes(4))
+  })
+
+  it('polls a busy deploy fast, and slower when nobody is there', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    deploys.mockResolvedValue({
+      connected: true,
+      error: null,
+      deployments: {
+        environments: environmentsOf({ org: 'Contoso', runs: [failed], environments: null, commits: null, images: null }),
+        runs: [failed],
+        busy: true,
+        warnings: [],
+      },
+    })
+    render()
+    await sidebar()
+    await screen.findByRole('region', { name: 'Prod deploys' })
+
+    deploys.mockClear()
+    await act(() => vi.advanceTimersByTimeAsync(60_000))
+    expect(deploys.mock.calls.length).toBeGreaterThanOrEqual(5)
+
+    await act(() => vi.advanceTimersByTimeAsync(6 * 60_000))
+    deploys.mockClear()
+    await act(() => vi.advanceTimersByTimeAsync(5 * 60_000))
+    expect(deploys.mock.calls.length).toBeGreaterThanOrEqual(4)
+    expect(deploys.mock.calls.length).toBeLessThanOrEqual(6)
   })
 })

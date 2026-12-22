@@ -10,6 +10,7 @@ import { useCommand } from '@/commands/command-provider'
 import { isTextEntry } from '@/commands/text-entry'
 import { useDeploys } from '@/components/deploys/use-deploys'
 import { Notifications } from '@/components/notifications/notifications'
+import { useNotifications } from '@/components/notifications/use-notifications'
 import { useRememberedFlag } from '@/lib/remembered-flag'
 import { cn } from '@/lib/utils'
 
@@ -56,6 +57,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [open, setOpen] = medium ? mediumChoice : wideChoice
   const [sheet, setSheet] = useState(false)
   const [notifications, setNotifications] = useState(false)
+  const unread = useNotifications().data?.unread ?? 0
   useDeploys('poller')
 
   // A sheet left open would block a wide window, where it has no trigger.
@@ -119,23 +121,24 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="flex h-12 items-center gap-2 px-3 text-sm">
           <button
             type="button"
-            aria-label="Toggle the sidebar"
+            aria-label={narrow && unread ? `Toggle the sidebar, ${unread} unread notifications` : 'Toggle the sidebar'}
             aria-expanded={narrow ? sheet : open}
             title="Toggle the sidebar (Ctrl+B)"
             onClick={toggle}
-            className="hover:bg-accent grid size-7 shrink-0 place-items-center rounded-sm"
+            className="hover:bg-accent relative grid size-7 shrink-0 place-items-center rounded-sm"
           >
             <HugeiconsIcon icon={SidebarLeftIcon} size={16} aria-hidden />
+            {narrow && unread ? <span aria-hidden className="bg-pen-red absolute top-0.5 right-0.5 size-2 rounded-full" /> : null}
           </button>
           <span className="bg-line-soft h-4 w-px" aria-hidden />
           <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5">
             {leaf ? (
               <>
-                <Link to={to} className="text-muted-foreground hover:text-ink shrink-0">
+                <Link to={to} activeOptions={{ exact: true }} className="text-muted-foreground hover:text-ink shrink-0">
                   {section}
                 </Link>
                 <HugeiconsIcon icon={ArrowRight01Icon} size={12} aria-hidden className="text-muted-foreground shrink-0" />
-                <span className="truncate">{leaf}</span>
+                <span aria-current="page" className="truncate">{leaf}</span>
               </>
             ) : (
               <span>{section}</span>

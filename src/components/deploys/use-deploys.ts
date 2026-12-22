@@ -21,10 +21,11 @@ export function useDeploys(role: DeploysRole = 'reader') {
       if (result.connected && result.error) throw new Error(result.error)
       return result
     },
-    refetchInterval:
-      role === 'poller'
-        ? ({ state }) => (interval !== false && state.data?.deployments?.busy ? CADENCE.deploysBusy : interval)
-        : false,
+    refetchInterval: ({ state }) => {
+      if (role !== 'poller') return false
+      if (interval === false || !state.data?.deployments?.busy) return interval
+      return interval === CADENCE.idle ? CADENCE.deploys : CADENCE.deploysBusy
+    },
     staleTime: role === 'page' ? 0 : CADENCE.deploys,
     refetchOnMount: role !== 'reader',
     retryOnMount: role !== 'reader',

@@ -56,6 +56,14 @@ export default async ({ page, url, run, shot, note, expect }) => {
   await trigger.click()
   await panel.getByRole('button', { name: 'Expand the Prod panel' }).click()
 
+  await main.getByRole('link', { name: 'History' }).focus()
+  await page.keyboard.press('Enter')
+  await page.waitForURL('**/history')
+  await main.getByRole('link', { name: /^Inbox/ }).focus()
+  await page.keyboard.press('Enter')
+  await panel.waitFor()
+  expect(new URL(page.url()).pathname === '/', 'Enter follows the sidebar links')
+
   await page.keyboard.press('b')
   const bell = page.getByRole('dialog', { name: 'Notifications' })
   await bell.waitFor()

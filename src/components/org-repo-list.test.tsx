@@ -212,12 +212,28 @@ describe('OrgRepositoryList', () => {
 
     it('opens the selected row on Enter', async () => {
       const user = userEvent.setup()
-      // The command layer calls `preventDefault()` on Enter, so the focused
-      // anchor's own activation never fires and the hook has to do the opening.
+      const opened: Array<string | null> = []
+      const onClick = (event: MouseEvent) => {
+        opened.push((event.target as Element).closest('a')?.getAttribute('href') ?? null)
+        event.preventDefault()
+      }
+      document.addEventListener('click', onClick)
+      render(THREE)
+
+      await user.keyboard('j')
+      await user.keyboard('{Enter}')
+
+      expect(opened).toEqual(['https://dev.azure.com/Profisee/Products/_git/platform'])
+      document.removeEventListener('click', onClick)
+    })
+
+    it('opens the selected row on Enter after the row lost the focus', async () => {
+      const user = userEvent.setup()
       const open = vi.spyOn(window, 'open').mockReturnValue(null)
       render(THREE)
 
       await user.keyboard('j')
+      ;(document.activeElement as HTMLElement).blur()
       await user.keyboard('{Enter}')
 
       expect(open).toHaveBeenCalledWith(

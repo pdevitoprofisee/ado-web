@@ -1353,19 +1353,20 @@ describe('useInboxSelection', () => {
   })
 
   it('opens an unaddressable row in Azure DevOps on Enter, as clicking it would', async () => {
-    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    const opened: Array<string | null> = []
+    const onClick = (event: MouseEvent) => {
+      opened.push((event.target as Element).closest('a')?.getAttribute('href') ?? null)
+      event.preventDefault()
+    }
+    document.addEventListener('click', onClick)
     const user = userEvent.setup()
     const { router } = render(<Inbox assigned={[row({ projectId: null })]} mine={[]} />)
 
     await user.keyboard('j{Enter}')
 
-    expect(open).toHaveBeenCalledWith(
-      'https://dev.azure.com/Profisee/SaaS/_git/PC.IAC.Modules/pullrequest/3302',
-      '_blank',
-      'noreferrer',
-    )
+    expect(opened).toEqual(['https://dev.azure.com/Profisee/SaaS/_git/PC.IAC.Modules/pullrequest/3302'])
     expect(router.history.location.pathname).toBe('/')
-    open.mockRestore()
+    document.removeEventListener('click', onClick)
   })
 
   it('clears the selection on Escape', async () => {
